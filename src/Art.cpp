@@ -92,6 +92,9 @@ void releaseCaches()
     delete faderImg; faderImg = nullptr;
 }
 
+/* knobs and the fader cap: drawn finer than the panel (a section zoomed shows them up to ~8 times their size) */
+constexpr float FINE = 6.0f;
+
 Image knob(float d)
 {
     if (knobCache == nullptr) knobCache = new std::map<int, Image>();
@@ -99,9 +102,9 @@ Image knob(float d)
     int key = (int)std::lround(d * 10.0f);
     if (auto it = cache.find(key); it != cache.end()) return it->second;
     float size = d + 26.0f;
-    Image img(Image::ARGB, (int)(size * SCALE), (int)(size * SCALE), true);
+    Image img(Image::ARGB, (int)(size * FINE), (int)(size * FINE), true);
     juce::Graphics g(img);
-    g.addTransform(juce::AffineTransform::scale(SCALE));
+    g.addTransform(juce::AffineTransform::scale(FINE));
     float cx = size * 0.5f, cy = size * 0.5f - 2.0f, R = d * 0.5f;
     juce::Path disc; disc.addEllipse(cx - R, cy - R, d, d);
     /* the shadow on the panel */
@@ -159,9 +162,9 @@ Image faderCap()
 {
     if (faderImg != nullptr) return *faderImg;
     faderImg = new Image([] {
-        Image im(Image::ARGB, (int)(32 * SCALE), (int)(26 * SCALE), true);
+        Image im(Image::ARGB, (int)(32 * FINE), (int)(26 * FINE), true);
         juce::Graphics g(im);
-        g.addTransform(juce::AffineTransform::scale(SCALE));
+        g.addTransform(juce::AffineTransform::scale(FINE));
         juce::Rectangle<float> c(4, 4, 24, 14);
         juce::Path p; p.addRoundedRectangle(c, 2.0f);
         juce::DropShadow(Colour(0xc0000000), 5, { 0, 4 }).drawForPath(g, p);

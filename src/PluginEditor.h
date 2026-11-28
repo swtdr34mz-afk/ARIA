@@ -176,6 +176,12 @@ public:
     int learning = 0;
     juce::uint32 blinkPhase = 0;
     static constexpr int W = 1800, H = 900, BAND_Y = 668, BAND_H = 176;
+    /* the section zoom: a click on a section's heading (its magnifier) shows that section large */
+    std::function<void(int)> onSection;
+    int tabAt(juce::Point<float> p) const;   /* the section whose heading is at p, or -1 */
+    juce::Rectangle<float> sectionRect(int i) const;
+    void mouseDown(const juce::MouseEvent &) override;
+    void mouseMove(const juce::MouseEvent &) override;
 private:
     void timerCallback() override;
     std::vector<std::unique_ptr<Control>> controls;
@@ -206,12 +212,26 @@ class AriaEditor : public juce::AudioProcessorEditor
 {
 public:
     explicit AriaEditor(AriaProcessor &);
+    ~AriaEditor() override;
     void resized() override;
     bool sized = false;                      /* (resizes during the constructor keep nothing) */
     void paint(juce::Graphics &g) override { g.fillAll(juce::Colour(0xff0a0a0b)); }
+    void zoomTo(int section);                /* a section shown as large as the window allows; -1: the whole panel */
 private:
+    juce::AffineTransform panelTransform(int section) const;
+    void animate();
     AriaProcessor &proc;
     juce::SharedResourcePointer<aria_ui::UiResources> resources;   /* (before the panel: freed after it) */
     aria_ui::Panel panel;
+    int zoomed = -1;
+    juce::AffineTransform animFrom, animTo;
+    double animStart = 0.0;
+    struct Shade;
+    std::unique_ptr<juce::Component> shade;
+    struct Anim : juce::Timer {
+        AriaEditor &ed;
+        explicit Anim(AriaEditor &e) : ed(e) {}
+        void timerCallback() override { ed.animate(); }
+    } anim{ *this };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AriaEditor)
 };
