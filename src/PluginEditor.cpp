@@ -2,6 +2,7 @@
  * Copyright (C) 2026 swtdr34mz (ARIA) */
 #include "PluginEditor.h"
 #include "PanelDialog.h"
+#include "PatchFolderIO.h"
 #include "WindowSize.h"
 #include "BinaryData.h"
 #include "Art.h"
@@ -660,8 +661,11 @@ void Panel::build()
               w->addTextEditor("name", proc.getProgramName(proc.getCurrentProgram()));
               w->addButton("SAVE", 1, juce::KeyPress(juce::KeyPress::returnKey));
               w->addButton("CANCEL", 0, juce::KeyPress(juce::KeyPress::escapeKey));
+              pfio::addButtons(*w);   /* Folder, Import... */
               pdlg::showInside(*this, w);
               w->enterModalState(true, juce::ModalCallbackFunction::create([this, w](int r) {
+                  if (pfio::handle(r, *this, AriaProcessor::presetFolder(), ".aria", "preset", [this] { proc.rescanUser(); lastTouched = -1; repaint(); }))
+                      return;
                   if (r == 1 && proc.savePreset(w->getTextEditorContents("name")) < 0)
                       pdlg::message(*this, "SAVE PRESET", "Could not save it.");
                   lastTouched = -1;
