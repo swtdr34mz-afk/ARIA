@@ -33,6 +33,7 @@ Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin 
 ## Bedienung
 
 - **Regler:** ziehen (Shift: fein), Doppelklick: Grundwert, Mausrad.
+- **Zoom:** ein Klick auf den Namen einer Sektion (mit der kleinen Lupe) zeigt diese Sektion so groß, wie das Fenster es erlaubt – scharf und voll spielbar. Ein Klick daneben, auf das X oder nochmal auf den Namen zeigt wieder das ganze Panel.
 - **EDIT A / EDIT B** (VOICES): welches Timbre das Panel zeigt. **SINGLE / SPLIT / STACK**: wie die Tasten die Timbres
   spielen; **SPLIT** ist der Splitpunkt, **A** wie viele der 8 Stimmen Timbre A bekommt.
 - **Taster mit Wert** (Oktave, Wellenform, LFO-Ziel …): klicken weiter, Shift-Klick zurück.

@@ -15,6 +15,7 @@ const Colour C_PANEL_TOP(0xff232427), C_PANEL(0xff1b1c1e), C_PANEL_BOT(0xff18191
 const Colour C_LINE(0xff2c2d30), C_HEAD_LINE(0xff3a3b3f), C_TEXT(0xffcfd0d2), C_DIM(0xff8c8e92), C_WHITE(0xffe9e9ea);
 const Colour C_TICK(0xff6c6f73), C_OLED(0xffdff3ff);
 constexpr float PI = 3.14159265f;
+constexpr float MAG = 13.0f;                /* (a section heading's magnifier: its width after the title) */
 }
 
 /* ------------------------------------------------------------------------------------ fonts --- */
@@ -775,6 +776,35 @@ void Panel::paintFader(juce::Graphics &g, Fader &f)
     g.drawFittedText(f.label, (int)b.getX() - 4, (int)(top + len + 6), (int)b.getWidth() + 8, 14, juce::Justification::centredTop, 1, 0.8f);
 }
 
+/* ----------------------------------------------------------------------------- section zoom --- */
+
+int Panel::tabAt(juce::Point<float> p) const
+{
+    auto hf = Fonts::get().heading(11.5f);
+    for (int i = 0; i < (int)modules.size(); i++) {
+        auto &m = modules[(size_t)i];
+        float tw = juce::GlyphArrangement::getStringWidth(hf, m.title) + MAG;
+        float cx = (float)m.x + (float)m.w * 0.5f, hy = (float)m.y + 9.0f;
+        if (juce::Rectangle<float>(cx - tw * 0.5f - 8, hy - 10, tw + 16, 20).contains(p)) return i;
+    }
+    return -1;
+}
+juce::Rectangle<float> Panel::sectionRect(int i) const
+{
+    auto &m = modules[(size_t)i];
+    return { (float)m.x, (float)m.y - 2.0f, (float)m.w, (float)m.h + 6.0f };
+}
+void Panel::mouseDown(const juce::MouseEvent &e)
+{
+    if (e.mods.isPopupMenu()) return;
+    int i = tabAt(e.position);
+    if (i >= 0 && onSection) onSection(i);
+}
+void Panel::mouseMove(const juce::MouseEvent &e)
+{
+    setMouseCursor(tabAt(e.position) >= 0 ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+}
+
 void Panel::paint(juce::Graphics &g)
 {
     using namespace aria_art;
@@ -824,14 +854,20 @@ void Panel::paint(juce::Graphics &g)
         g.setColour(Colour(0x40000000)); g.drawRoundedRectangle(plate, 4.0f, 1.0f);
         g.setColour(Colour(0x12ffffff)); g.drawLine(plate.getX() + 4, plate.getBottom() + 0.5f, plate.getRight() - 4, plate.getBottom() + 0.5f, 1.0f);
         auto hf = F.heading(11.5f);
-        float tw = juce::GlyphArrangement::getStringWidth(hf, m.title);
+        float tw = juce::GlyphArrangement::getStringWidth(hf, m.title) + MAG;   /* (the title and its magnifier) */
         float cx = (float)m.x + (float)m.w * 0.5f, hy = (float)m.y + 9.0f;
         g.setColour(m.col.withAlpha(0.55f));          /* the heading's rules in the section's colour */
         g.drawLine((float)m.x + 12, hy, cx - tw * 0.5f - 8, hy, 1.2f);
         g.drawLine(cx + tw * 0.5f + 8, hy, (float)(m.x + m.w) - 12, hy, 1.2f);
         g.setColour(m.accent ? accent : Colour(0xffeceded));
         g.setFont(hf);
-        g.drawText(m.title, juce::Rectangle<float>(cx - tw * 0.5f - 4, hy - 8, tw + 8, 16), juce::Justification::centred);
+        g.drawText(m.title, juce::Rectangle<float>(cx - tw * 0.5f - 4, hy - 8, tw - MAG + 8, 16), juce::Justification::centred);
+        {                                             /* a small magnifier after the title: a click shows the section large */
+            const juce::Point<float> c(cx + tw * 0.5f - 4.5f, hy - 0.6f);
+            g.setColour(Colour(0xffa9abaf));
+            g.drawEllipse(juce::Rectangle<float>(6.4f, 6.4f).withCentre(c), 1.2f);
+            g.drawLine(c.x + 2.3f, c.y + 2.3f, c.x + 4.6f, c.y + 4.6f, 1.6f);
+        }
         if (m.accent) {
             g.setColour(Colour(0xff9a9ca0));
             g.setFont(F.heading(10.0f));
@@ -870,9 +906,54 @@ void Panel::timerCallback()
 }
 
 /* ----------------------------------------------------------------------------------- editor --- */
+/* the zoom's veil: the panel round the section shown darkened; a click there, or on the X, shows the whole panel
+ * again; the section itself plays as ever */
+struct AriaEditor::Shade : juce::Component {
+    AriaEditor &ed;
+    juce::Rectangle<float> hole;             /* (the section, in the editor's coordinates) */
+    explicit Shade(AriaEditor &e) : ed(e) { setInterceptsMouseClicks(true, false); }
+    juce::Rectangle<float> closeBox() const
+    {
+        float d = juce::jlimit(26.0f, 40.0f, hole.getWidth() * 0.05f);
+        auto r = juce::Rectangle<float>(d, d).withCentre({ hole.getRight() - d * 0.05f, hole.getY() + d * 0.05f });
+        return r.constrainedWithin(getLocalBounds().toFloat().reduced(4.0f));
+    }
+    bool hitTest(int x, int y) override
+    {
+        juce::Point<float> p((float)x, (float)y);
+        return closeBox().contains(p) || !hole.contains(p);
+    }
+    void paint(juce::Graphics &g) override
+    {
+        juce::Path veil;
+        veil.addRectangle(getLocalBounds().toFloat());
+        veil.addRoundedRectangle(hole.expanded(3.0f), 6.0f);
+        veil.setUsingNonZeroWinding(false);
+        g.setColour(juce::Colours::black.withAlpha(0.74f));
+        g.fillPath(veil);
+        auto c = closeBox();                 /* the X: a round button in the panel's light grey */
+        g.setColour(juce::Colours::black.withAlpha(0.5f));
+        g.fillEllipse(c.translated(0.0f, 2.0f));
+        g.setColour(Colour(0xffd9dadc));
+        g.fillEllipse(c);
+        g.setColour(Colour(0xff151517));
+        auto x = c.reduced(c.getWidth() * 0.32f);
+        g.drawLine({ x.getTopLeft(), x.getBottomRight() }, 2.4f);
+        g.drawLine({ x.getTopRight(), x.getBottomLeft() }, 2.4f);
+    }
+    void mouseDown(const juce::MouseEvent &) override { ed.zoomTo(-1); }
+    void mouseMove(const juce::MouseEvent &e) override
+    {
+        setMouseCursor(closeBox().contains(e.position) ? juce::MouseCursor::PointingHandCursor : juce::MouseCursor::NormalCursor);
+    }
+};
+
 AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), panel(p)
 {
     addAndMakeVisible(panel);
+    shade = std::make_unique<Shade>(*this);
+    addChildComponent(*shade);
+    panel.onSection = [this](int i) { zoomTo(i); };
     /* the size it was left at, read before the limits below resize the empty window; a new instance (still at the
      * default size): the size last used anywhere */
     const float kept = proc.uiScale.load();
@@ -885,10 +966,56 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
 }
 
+AriaEditor::~AriaEditor() { anim.stopTimer(); }
+
+juce::AffineTransform AriaEditor::panelTransform(int section) const
+{
+    const float s = (float)getWidth() / (float)Panel::W;
+    if (section < 0) return juce::AffineTransform::scale(s);
+    /* the section (and a margin) as large as the window allows, in its middle; at most 4 times the panel's size */
+    auto r = panel.sectionRect(section).expanded(14.0f);
+    float z = juce::jmin((float)getWidth() / r.getWidth(), (float)getHeight() / r.getHeight(), s * 4.0f);
+    float tx = ((float)getWidth() - r.getWidth() * z) * 0.5f - r.getX() * z;
+    float ty = ((float)getHeight() - r.getHeight() * z) * 0.5f - r.getY() * z;
+    return juce::AffineTransform::scale(z).translated(tx, ty);
+}
+
+void AriaEditor::zoomTo(int section)
+{
+    if (section == zoomed) section = -1;     /* (its heading again: back) */
+    zoomed = section;
+    animFrom = panel.getTransform();
+    animTo = panelTransform(section);
+    animStart = juce::Time::getMillisecondCounterHiRes() - (isShowing() ? 0.0 : 1000.0);   /* (not on screen: at once) */
+    if (section >= 0) { shade->setVisible(true); shade->toFront(false); }
+    anim.startTimerHz(60);
+    animate();
+}
+
+void AriaEditor::animate()
+{
+    double t = juce::jlimit(0.0, 1.0, (juce::Time::getMillisecondCounterHiRes() - animStart) / 220.0);
+    float e = (float)(1.0 - std::pow(1.0 - t, 3.0));   /* (eases out) */
+    auto lerp = [e](float a, float b) { return a + (b - a) * e; };
+    juce::AffineTransform m(lerp(animFrom.mat00, animTo.mat00), 0.0f, lerp(animFrom.mat02, animTo.mat02),
+                            0.0f, lerp(animFrom.mat11, animTo.mat11), lerp(animFrom.mat12, animTo.mat12));
+    panel.setTransform(m);
+    auto *sh = static_cast<Shade *>(shade.get());
+    if (zoomed >= 0) { sh->hole = panel.sectionRect(zoomed).transformedBy(m); sh->repaint(); }
+    if (t >= 1.0) {
+        anim.stopTimer();
+        if (zoomed < 0) sh->setVisible(false);
+    }
+}
+
 void AriaEditor::resized()
 {
     float s = (float)getWidth() / (float)Panel::W;
-    panel.setTransform(juce::AffineTransform::scale(s));
+    panel.setTransform(panelTransform(zoomed));
+    if (shade) {
+        shade->setBounds(getLocalBounds());
+        if (zoomed >= 0) static_cast<Shade *>(shade.get())->hole = panel.sectionRect(zoomed).transformedBy(panel.getTransform());
+    }
     if (!sized)
         return;
     proc.uiScale.store(s);

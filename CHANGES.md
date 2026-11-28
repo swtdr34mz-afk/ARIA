@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.3.7
+New: zoom into any section. Click a section's name (with the small magnifier) and that section fills the window, sharp and fully playable - great on small laptop screens. Click outside it, on the X, or on the name again to see the whole panel.
+
 ## 1.3.6
 LOW SPLIT: POINT starts at C3 (before C4) - in a new instance, after INIT and in the factory sounds. Your saved projects and sounds keep their own split point.
 
