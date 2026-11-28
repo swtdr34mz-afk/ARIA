@@ -174,7 +174,7 @@ static bool keptOnProgramChange(int i) { return i == GP_TEMPO || i == GP_QUALITY
 
 void AriaProcessor::setCurrentProgram(int index)
 {
-    if (index < 0 || index >= getNumPrograms()) return;
+    if (index < 0 || index >= programCount()) return;
     program = index;
     std::vector<float> v((size_t)ARIA_NPARAM);
     if (index < ARIA_NPRESETS) aria_preset_values(index, v.data());
@@ -190,7 +190,7 @@ void AriaProcessor::setCurrentProgram(int index)
 const juce::String AriaProcessor::getProgramName(int index)
 {
     if (index >= 0 && index < ARIA_NPRESETS) return ARIA_PRESETS[index].name;
-    if (index >= ARIA_NPRESETS && index < getNumPrograms()) return userPresets[(size_t)(index - ARIA_NPRESETS)].name;
+    if (index >= ARIA_NPRESETS && index < programCount()) return userPresets[(size_t)(index - ARIA_NPRESETS)].name;
     return {};
 }
 
@@ -261,7 +261,7 @@ void AriaProcessor::setStateInformation(const void *data, int size)
 {
     std::unique_ptr<juce::XmlElement> xml(getXmlFromBinary(data, size));
     if (!xml || !xml->hasTagName(apvts.state.getType())) return;
-    program = juce::jlimit(0, getNumPrograms() - 1, xml->getIntAttribute("program", 0));
+    program = juce::jlimit(0, programCount() - 1, xml->getIntAttribute("program", 0));
     editTimbre.store(juce::jlimit(0, 1, xml->getIntAttribute("editTimbre", 0)));
     uiScale.store((float)juce::jlimit(0.5, 1.5, xml->getDoubleAttribute("uiScale", 0.8)));
     juce::MemoryOutputStream blob;

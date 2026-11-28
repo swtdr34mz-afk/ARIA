@@ -672,7 +672,7 @@ void Panel::build()
               auto *b = button(m, B::ACTION, 0, false, i ? "NEXT" : "PREV");
               b->role = Colour(0xffe8eef5);
               b->onPress = [this, i] {
-                  int n = proc.getNumPrograms();
+                  int n = proc.programCount();
                   proc.setCurrentProgram((proc.getCurrentProgram() + (i ? 1 : n - 1)) % n);
                   lastTouched = -1;
               };
