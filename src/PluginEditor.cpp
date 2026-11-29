@@ -38,8 +38,8 @@ UiResources::~UiResources()                 /* (the last editor closed: on the m
     Fonts::release();
     aria_art::releaseCaches();
 }
-juce::Font Fonts::label(float h) const { return juce::Font(juce::FontOptions(semi).withHeight(h)).withExtraKerningFactor(0.06f); }
-juce::Font Fonts::heading(float h) const { return juce::Font(juce::FontOptions(semi).withHeight(h)).withExtraKerningFactor(0.28f); }
+juce::Font Fonts::label(float h) const { return juce::Font(juce::FontOptions(semi).withHeight(print(h))).withExtraKerningFactor(0.06f); }
+juce::Font Fonts::heading(float h) const { return juce::Font(juce::FontOptions(semi).withHeight(h < 20.0f ? h * headingScale : h)).withExtraKerningFactor(0.28f); }
 juce::Font Fonts::oled(float h) const { return juce::Font(juce::FontOptions(mono).withHeight(h)).withExtraKerningFactor(0.08f); }
 
 /* ---------------------------------------------------------------------------------- control --- */
@@ -233,7 +233,7 @@ void Button::paint(juce::Graphics &g)
     }
     g.setColour(on || kind == CYCLE ? C_WHITE : Colour(0xffa4a6aa));
     g.setFont(Fonts::get().label(10.5f));
-    g.drawFittedText(t, 0, (int)b.getBottom() + 4, getWidth(), 13, juce::Justification::centredTop, 1, 0.7f);
+    g.drawFittedText(t, 0, (int)b.getBottom() + 3, getWidth(), 16, juce::Justification::centredTop, 1, 0.6f);
 }
 
 void Button::mouseDown(const juce::MouseEvent &e)
@@ -472,6 +472,8 @@ void Scope::paint(juce::Graphics &g)
 /* ------------------------------------------------------------------------------------ panel --- */
 Panel::Panel(AriaProcessor &p) : proc(p)
 {
+    Fonts::printScale = 1.3f;
+    Fonts::headingScale = 1.15f;           /* (the desktop panel's print: larger, readable at the window's usual size) */
     setSize(W, H);
     build();
     tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
@@ -756,7 +758,7 @@ void Panel::paintKnob(juce::Graphics &g, Knob &k)
     g.drawImage(img, juce::Rectangle<float>(cx - size * 0.5f, cy - size * 0.5f + 2.0f, size, size), juce::RectanglePlacement::stretchToFit);
     g.setColour(Colour(0xffd4d5d7));
     g.setFont(Fonts::get().label(11.5f));
-    g.drawFittedText(k.label, (int)b.getX() - 6, (int)(b.getY() + ring + 4), (int)b.getWidth() + 12, 14, juce::Justification::centredTop, 1, 0.8f);
+    g.drawFittedText(k.label, (int)b.getX() - 3, (int)(b.getY() + ring + 3), (int)b.getWidth() + 6, 17, juce::Justification::centredTop, 1, 0.6f);
 }
 
 /* a fader's fixed parts: the slot cut in the panel, the scale, the label */
@@ -776,8 +778,8 @@ void Panel::paintFader(juce::Graphics &g, Fader &f)
         g.drawLine(cx + 8.0f, y, cx + (major ? 14.0f : 12.0f), y, 1.0f);
     }
     g.setColour(Colour(0xffd4d5d7));
-    g.setFont(Fonts::get().label(11.5f));
-    g.drawFittedText(f.label, (int)b.getX() - 4, (int)(top + len + 6), (int)b.getWidth() + 8, 14, juce::Justification::centredTop, 1, 0.8f);
+    g.setFont(Fonts::get().label(12.5f / Fonts::printScale));   /* (the faders stand close: their names only a little larger) */
+    g.drawFittedText(f.label, (int)b.getX() - 3, (int)(top + len + 5), (int)b.getWidth() + 6, 17, juce::Justification::centredTop, 1, 0.7f);
 }
 
 /* ----------------------------------------------------------------------------- section zoom --- */
@@ -838,7 +840,7 @@ void Panel::paint(juce::Graphics &g)
     g.fillEllipse(64.0f + aw - 4.0f, 56.0f, 7.0f, 7.0f);
     g.setColour(Colour(0xff9a9ca0));
     g.setFont(F.heading(11.0f));
-    g.drawText(juce::String::fromUTF8("8-VOICE  \xc2\xb7  BI-TIMBRAL  \xc2\xb7  DUAL LADDER  \xc2\xb7  ANALOG MODELLING"), 64 + (int)aw + 26, 40, 520, 20, juce::Justification::left);
+    g.drawText(juce::String::fromUTF8("8-VOICE  \xc2\xb7  BI-TIMBRAL  \xc2\xb7  DUAL LADDER  \xc2\xb7  ANALOG MODELLING"), 64 + (int)aw + 26, 40, 760, 20, juce::Justification::left);
     auto groove = [&](float y) {                     /* a line cut in the panel: dark, lit below */
         g.setColour(Colour(0xcc000000)); g.drawLine(64.0f, y, (float)W - 64.0f, y, 1.0f);
         g.setColour(Colour(0x1effffff)); g.drawLine(64.0f, y + 1.0f, (float)W - 64.0f, y + 1.0f, 1.0f);
