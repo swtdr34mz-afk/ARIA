@@ -15,6 +15,11 @@ struct Fonts {
     static void release();
     juce::Font label(float h) const;
     juce::Font heading(float h) const;
+    /* the print's size: the desktop panel prints its small legends larger than set, readable at the window's usual size
+     * (the MPC skin's pictures keep 1) */
+    static inline float printScale = 1.0f;
+    static inline float headingScale = 1.0f;   /* (the titles, widely spaced: less) */
+    static float print(float h) { return h < 20.0f ? h * printScale : h; }
     juce::Font oled(float h) const;
 };
 

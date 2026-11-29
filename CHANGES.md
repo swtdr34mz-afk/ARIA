@@ -4,6 +4,9 @@ The newest first. To release a new version: raise the number in VERSION and put 
 "## <the new number>". After the merge into main the release is made by itself (auto-release.yml), the
 downloads are built into it, and the website and the Discord post follow.
 
+## 1.4.1
+Easier to read: the panel's print is larger - the knobs' and buttons' names by about a third, the sections' titles and the faders' names a little; long names are fitted to their place.
+
 ## 1.4.0
 Sharing sounds made easy: the SAVE window has two new buttons.
 - **Folder** opens the folder with your own presets in Explorer, Finder or the file manager.
