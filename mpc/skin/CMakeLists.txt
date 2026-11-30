@@ -32,6 +32,7 @@ juce_add_binary_data(AriaSkinData SOURCES
     ${R}/res/swtdr34mz-tag.png)
 target_sources(aria_skin_render PRIVATE
     render_skin.cpp
+    ${R}/swtd-remote/SwtdRemote.cpp
     ${R}/src/PluginProcessor.cpp
     ${R}/src/PluginEditor.cpp
     ${R}/src/Art.cpp
@@ -39,7 +40,7 @@ target_sources(aria_skin_render PRIVATE
     ${R}/dsp/params.c
     ${R}/dsp/params_data.c
     ${R}/dsp/presets.c)
-target_include_directories(aria_skin_render PRIVATE ${R}/dsp ${R}/src)
+target_include_directories(aria_skin_render PRIVATE ${R}/dsp ${R}/src ${R}/swtd-remote)
 target_compile_definitions(aria_skin_render PRIVATE
     JucePlugin_Name="ARIA" JucePlugin_IsSynth=1 JucePlugin_WantsMidiInput=1 JucePlugin_ProducesMidiOutput=0
     JucePlugin_IsMidiEffect=0 JucePlugin_EditorRequiresKeyboardFocus=0

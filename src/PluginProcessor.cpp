@@ -58,7 +58,39 @@ AriaProcessor::AriaProcessor()
     engine = aria_new(44100.0f);
     aria_factory_keymaps(engine);
     loadUserPresets();
+    setupRemote();
 }
+
+/* the phone remote: timbre A's filters, envelopes and voice, the delay, ARP / LATCH / CHORD, ALL OFF and the presets
+ * (< >) */
+void AriaProcessor::setupRemote()
+{
+    using K = swtd::remote::Kind;
+    auto a = [](int tp) { return paramId(TP(0, tp)); };
+    for (auto [p, label] : {std::pair{(int)TP_F1_CUT, "Cutoff 1"}, {(int)TP_F1_RES, "Reso 1"}, {(int)TP_F1_ENV, "Env 1"}, {(int)TP_F1_HP, "High-Pass"},
+                            {(int)TP_F2_CUT, "Cutoff 2"}, {(int)TP_F2_RES, "Reso 2"}, {(int)TP_MX_OVERLOAD, "Overload"}, {(int)TP_FM_AMT, "FM"}})
+        remote.addParam(a(p), label, "FILTER");
+    for (auto [p, label] : {std::pair{(int)TP_FE_A, "F Attack"}, {(int)TP_FE_D, "F Decay"}, {(int)TP_FE_S, "F Sustain"}, {(int)TP_FE_R, "F Release"},
+                            {(int)TP_AE_A, "A Attack"}, {(int)TP_AE_D, "A Decay"}, {(int)TP_AE_S, "A Sustain"}, {(int)TP_AE_R, "A Release"}})
+        remote.addParam(a(p), label, "ENVELOPES");
+    for (auto [p, label] : {std::pair{(int)TP_L1_RATE, "LFO 1 Rate"}, {(int)TP_L1_AMT, "LFO 1 Amt"}, {(int)TP_L2_RATE, "LFO 2 Rate"}, {(int)TP_L2_AMT, "LFO 2 Amt"},
+                            {(int)TP_DETUNE, "Detune"}, {(int)TP_GLIDE, "Glide"}, {(int)TP_VCA_SPREAD, "Spread"}})
+        remote.addParam(a(p), label, "VOICE");
+    for (auto [p, label] : {std::pair{(int)GP_DL_MIX, "Delay Mix"}, {(int)GP_DL_FB, "Feedback"}, {(int)GP_DL_CHAR, "Character"}, {(int)GP_OUT_VOL, "Volume"}})
+        remote.addParam(paramId(p), label, "PERFORM");
+    remote.addParam(paramId(GP_ARP_ON), "Arp", "PERFORM", K::toggle);
+    remote.addParam(paramId(GP_ARP_LATCH), "Latch", "PERFORM", K::toggle);
+    remote.addParam(paramId(GP_CH_ON), "Chord", "PERFORM", K::toggle);
+    remote.addAction("alloff", "All Off", "PERFORM", [this] { panicRequest = 1; }, K::pad);
+    remote.setPresetHooks([this](int d) {
+                              const int n = programCount();
+                              if (n > 0)
+                                  setCurrentProgram((juce::jlimit(0, n - 1, program) + d + n) % n);
+                          },
+                          [this] { return getProgramName(program); });
+    remote.start();
+}
+
 
 AriaProcessor::~AriaProcessor() { aria_free(engine); }
 

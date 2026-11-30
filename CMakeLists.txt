@@ -71,6 +71,7 @@ juce_add_binary_data(AriaData SOURCES
     res/swtdr34mz-tag.png)
 
 target_sources(Aria PRIVATE
+    swtd-remote/SwtdRemote.cpp
     src/PluginProcessor.cpp
     src/PluginEditor.cpp
     src/Art.cpp
@@ -79,7 +80,7 @@ target_sources(Aria PRIVATE
     dsp/params_data.c
     dsp/presets.c)
 
-target_include_directories(Aria PRIVATE dsp src)
+target_include_directories(Aria PRIVATE dsp src swtd-remote)
 
 target_compile_definitions(Aria PUBLIC
     JUCE_WEB_BROWSER=0

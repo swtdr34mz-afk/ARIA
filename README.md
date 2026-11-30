@@ -84,3 +84,10 @@ CPU.
 Unofficial and independent: ARIA is its own instrument, not made, endorsed or supported by any synthesizer maker.
 
 License: MPL-2.0.
+
+## Phone remote
+
+**PHONE** (top right on the header line): switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets timbre A's two ladder filters, overload and FM, both envelopes, the LFOs, detune, glide and spread, the delay and volume, ARP / LATCH / CHORD MEMORY, ALL OFF and the presets (< >).
+Nothing to install; *New link* makes old codes stop working. Windows may ask once about network access: allow it for
+private networks.
+

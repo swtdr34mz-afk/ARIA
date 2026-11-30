@@ -175,6 +175,7 @@ public:
     void paint(juce::Graphics &) override;
     void touched(int index);                 /* a control moved: the display shows it */
     AriaProcessor &proc;
+    std::unique_ptr<juce::Component> phone;  /* PHONE: the phone remote */
     juce::Colour accent{ 0xffff5b2e };
     int lastTouched = -1;
     juce::uint32 touchedAt = 0;
