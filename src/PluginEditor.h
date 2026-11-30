@@ -3,6 +3,7 @@
 /* ARIA's panel: black metal, knurled knobs with an aluminium cap, faders, backlit rubber buttons, an OLED display.
  * The panel is drawn at 1680 x 720 and scaled to the window. Timbre controls show the timbre chosen with A / B. */
 #pragma once
+#include "TipsText.h"
 #include "PluginProcessor.h"
 
 juce::String ariaValueText(int i, float v);
@@ -239,5 +240,8 @@ private:
         explicit Anim(AriaEditor &e) : ed(e) {}
         void timerCallback() override { ed.animate(); }
     } anim{ *this };
+    /* tooltips (the control under the mouse: its name and the manual's line) and the ? button (SwtdHelp.h) */
+    swtd::Tips tips { this, "aria", kTips };
+    swtd::HelpButton help { "aria" };
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AriaEditor)
 };

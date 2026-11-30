@@ -974,6 +974,14 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     s = juce::jlimit(0.5f, 1.5f, s);
     sized = true;
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
+    addAndMakeVisible(help);
+    help.place(0.8956f, 0.049f, 0.0156f);
+    tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
+        juce::ignoreUnused(c, pt);
+        swtd::Found f;
+        if (auto *k = dynamic_cast<aria_ui::Control *>(&c)) { f.param = proc.param(k->index()); f.label = k->label; }
+        return f;
+    });
 }
 
 AriaEditor::~AriaEditor() { anim.stopTimer(); }
@@ -1020,6 +1028,7 @@ void AriaEditor::animate()
 
 void AriaEditor::resized()
 {
+    help.place(0.8956f, 0.049f, 0.0156f);
     float s = (float)getWidth() / (float)Panel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {
