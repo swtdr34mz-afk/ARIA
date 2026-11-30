@@ -38,6 +38,7 @@ Preferences → Enhancements (Beta) → Enable Enhancements and External Plugin 
   spielen; **SPLIT** ist der Splitpunkt, **A** wie viele der 8 Stimmen Timbre A bekommt.
 - **Taster mit Wert** (Oktave, Wellenform, LFO-Ziel …): klicken weiter, Shift-Klick zurück.
 - **Rechtsklick** auf einen Regler, Taster, Step oder eine LED-Auswahl: das Menü der DAW für diesen Parameter (MIDI Learn, Automation …); der Wert bleibt, wie er ist.
+- **Tooltips:** mit der Maus über einem Regler stehen bleiben: sein Name und eine Zeile, was er tut. Das **?** öffnet das Handbuch und schaltet die Tooltips aus und wieder an (für alle swtdr34mz-Plugins).
 - **CHORD MEMORY:** ON schaltet sie ein, KEY den Modus „ein Akkord pro Taste“. LEARN drücken, Akkord spielen, LEARN
   noch einmal: ohne KEY ist das der Akkord (verschoben auf jede Taste), mit KEY drückst du danach die Taste, auf der er
   liegen soll. Die Punkte 1–8 sind die Key Maps; 1–4 kommen fertig mit: C-Dur-Septakkorde, C-Dur-Dreiklänge,
