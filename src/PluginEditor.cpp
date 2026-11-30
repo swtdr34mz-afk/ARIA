@@ -476,6 +476,10 @@ Panel::Panel(AriaProcessor &p) : proc(p)
     Fonts::headingScale = 1.15f;           /* (the desktop panel's print: larger, readable at the window's usual size) */
     setSize(W, H);
     build();
+    /* PHONE: the phone remote's QR code, top right on the header line */
+    phone = proc.remote.makeButton(juce::Colour(0xffd9dde0), juce::Colour(0xff202326));
+    phone->setBounds(1640, 30, 100, 26);
+    addAndMakeVisible(*phone);
     tag = juce::ImageCache::getFromMemory(BinaryData::swtdr34mztag_png, BinaryData::swtdr34mztag_pngSize);
     startTimerHz(30);
 }
