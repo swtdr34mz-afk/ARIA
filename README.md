@@ -7,6 +7,8 @@ per-voice mod oscillator, two 4-pole ladder filters (series, stereo or parallel)
 **Status:** the engine, the arpeggiator, the plugin (VST3 and standalone for Windows, with the panel) and the MPC
 version (`mpc/`) are here.
 
+**New to the chord memory?** A short guide in English: [docs/CHORD_MEMORY.md](docs/CHORD_MEMORY.md)
+
 ## Download
 
 [Actions](https://github.com/swtdr34mz-afk/ARIA/actions) → the newest green run → **Artifacts** at the bottom:
