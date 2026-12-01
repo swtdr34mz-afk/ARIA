@@ -320,9 +320,9 @@ void Display::paint(juce::Graphics &g)
         auto *p = P.param(panel.lastTouched);
         line = p->getName(40) + "  " + ariaValueText(panel.lastTouched, p->convertFrom0to1(p->getValue()));
     } else line = P.getProgramName(prog);
-    g.setFont(Fonts::get().oled(10.0f));
-    g.setColour(Colour(0xff6f7a80));
-    g.drawText(top, r.reduced(12, 6).removeFromTop(12), juce::Justification::left);
+    g.setFont(Fonts::get().oled(12.0f));   /* (the top line: readable on a 1080p screen too) */
+    g.setColour(Colour(0xff8d989e));
+    g.drawText(top, r.reduced(12, 5).removeFromTop(14), juce::Justification::left);
     auto lr = r.reduced(12, 6).withTrimmedTop(15);
     g.setFont(Fonts::get().oled(17.0f));
     g.setColour(C_OLED.withAlpha(0.18f));
@@ -393,14 +393,14 @@ void ChordScreen::paint(juce::Graphics &g)
     big = n ? chordName(notes, n) : juce::String("-");
     for (int i = 0; i < n; i++) small += (i ? " " : "") + noteName(notes[i]);
     auto in = r.reduced(10, 6);
-    g.setFont(F.oled(10.0f));
-    g.setColour(Colour(0xff6f7a80));
-    g.drawText(top, in.removeFromTop(12), juce::Justification::left);
+    g.setFont(F.oled(12.0f));
+    g.setColour(Colour(0xff8d989e));
+    g.drawText(top, in.removeFromTop(13), juce::Justification::left);
     g.setColour(C_OLED);
     g.setFont(F.oled(22.0f));
     g.drawFittedText(big, in.removeFromTop(26).toNearestInt(), juce::Justification::left, 1, 0.6f);
-    g.setFont(F.oled(10.0f));
-    g.setColour(C_OLED.withAlpha(0.7f));
+    g.setFont(F.oled(11.5f));
+    g.setColour(C_OLED.withAlpha(0.75f));
     g.drawFittedText(small, in.removeFromTop(14).toNearestInt(), juce::Justification::left, 1, 0.6f);
     /* the keyboard: C2..B5; keys with a chord in this map a dot, the notes sounding lit */
     auto kb = in.withTrimmedTop(4);
@@ -441,9 +441,9 @@ void Scope::paint(juce::Graphics &g)
     g.setColour(C_OLED.withAlpha(0.07f));
     for (int i = 1; i < 4; i++) g.drawHorizontalLine((int)(in.getY() + in.getHeight() * (float)i / 4.0f), in.getX(), in.getRight());
     for (int i = 1; i < 8; i++) g.drawVerticalLine((int)(in.getX() + in.getWidth() * (float)i / 8.0f), in.getY(), in.getBottom());
-    g.setFont(Fonts::get().oled(9.0f));
-    g.setColour(Colour(0xff6f7a80));
-    g.drawText("OUT", in.removeFromTop(10).toNearestInt(), juce::Justification::left);
+    g.setFont(Fonts::get().oled(11.0f));
+    g.setColour(Colour(0xff8d989e));
+    g.drawText("OUT", in.removeFromTop(12).toNearestInt(), juce::Justification::left);
     auto &P = panel.proc;
     const int S = AriaProcessor::SCOPE, len = 640;
     int w = P.scopeW.load();
