@@ -976,6 +976,7 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
     addAndMakeVisible(help);
     help.place(0.8956f, 0.049f, 0.0156f);
+    swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
         swtd::Found f;
