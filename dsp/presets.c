@@ -198,7 +198,7 @@ static const aria_set_t S22[] = {   /* SYNC LEAD */
     { GP_DL_MIX, 0.3000f }, { GP_DL_FB, 0.4000f }, { GP_DL_TIME_L, 0.7200f }, { GP_DL_TIME_R, 0.6600f },
     { TP(0, TP_VCA_LEVEL), 1.0f }, { -1, 0 }
 };
-static const aria_set_t S23[] = {   /* MOOGY LEAD */
+static const aria_set_t S23[] = {   /* SCHMATZ LEAD */
     { TP(0, TP_MONO), 1.0f }, { TP(0, TP_GLIDE), 0.1200f }, { TP(0, TP_O2_OCT), OCT_4 },
     { TP(0, TP_O2_FREQ), 0.5050f }, { TP(0, TP_MX_O2), 0.6000f }, { TP(0, TP_F1_CUT), 0.4500f },
     { TP(0, TP_F1_RES), 0.3500f }, { TP(0, TP_F1_ENV), 0.7000f }, { TP(0, TP_FE_D), 0.5000f },
@@ -988,7 +988,7 @@ const aria_preset_t ARIA_PRESETS[ARIA_NPRESETS] = {
     { "CRYSTAL BELLS", "KEYS", S20 },
     { "RING BELLS", "KEYS", S21 },
     { "SYNC LEAD", "LEAD", S22 },
-    { "MOOGY LEAD", "LEAD", S23 },
+    { "SCHMATZ LEAD", "LEAD", S23 },
     { "SQUARE SOLO", "LEAD", S24 },
     { "SCREAMER", "LEAD", S25 },
     { "POLY BRASS", "BRASS", S26 },
