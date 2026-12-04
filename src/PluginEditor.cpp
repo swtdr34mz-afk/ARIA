@@ -900,6 +900,7 @@ void Panel::paint(juce::Graphics &g)
 
 void Panel::timerCallback()
 {
+    if (int p = watch.poll(proc); p >= 0 && p < ARIA_NPARAM) touched(p);
     blinkPhase++;
     int l = proc.learning.load();
     bool all = l != learning || proc.editTimbre.load() != shownEdit;
