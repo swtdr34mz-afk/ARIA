@@ -175,6 +175,7 @@ public:
     explicit Panel(AriaProcessor &p);
     void paint(juce::Graphics &) override;
     void touched(int index);                 /* a control moved: the display shows it */
+    swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     AriaProcessor &proc;
     std::unique_ptr<juce::Component> phone;  /* PHONE: the phone remote */
     juce::Colour accent{ 0xffff5b2e };
