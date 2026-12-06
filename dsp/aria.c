@@ -901,6 +901,14 @@ void aria_note_off(aria_t *a, int id)
     a->h_down[id] = 0;
     if (a->p[GP_HOLD] > 0.5f) { a->h_latched[id] = 1; return; }
     ls_note_off(a, id);
+    /* the last key up: a voice still gated ends too - one a key started under the patch before a patch change (poly
+       -> mono or arp ...), which the new patch's key-up does not reach; the pedal, LATCH and LOW HOLD keep theirs */
+    if (a->sustain || a->p[GP_LS_HOLD] > 0.5f || (a->p[GP_ARP_ON] > 0.5f && a->p[GP_ARP_LATCH] > 0.5f)) return;
+    for (int k = 0; k < 128; k++) if (a->h_down[k] || a->h_latched[k]) return;
+    for (int i = 0; i < ARIA_VOICES; i++) {
+        voice_t *v = &a->v[i];
+        if (v->active && v->gate) { v->gate = 0; env_gate(&v->fe, 0); env_gate(&v->ae, 0); }
+    }
 }
 static void hold_released(aria_t *a)                   /* HOLD off: what only it held lets go */
 {

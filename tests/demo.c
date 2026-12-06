@@ -1,5 +1,6 @@
 /* ARIA: the engine's tests, a CPU check and the demo sounds (WAV files). cc -O2 demo.c ../dsp/aria.c ../dsp/params.c ../dsp/params_data.c -lm */
 #include "../dsp/aria.h"
+#include "../dsp/presets.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -417,6 +418,44 @@ int main(void)
         printf("release max: %.4f rms a second after the key\n", rms);
         CHECK(rms > 0.001, "AMP ENV RELEASE at max: still sounds a second after the key");
         aria_free(w);
+    }
+    /* a patch change while keys are held: letting go ends every note (a bug SCH1T had - Phillix, Discord). Compared
+       with the same keys on the new patch alone, so a patch that rings on by design does not count */
+    {
+        static float hl[1024], hr[1024], hv[ARIA_NPARAM];
+        for (int k = 0; k < ARIA_NPRESETS; k++) {
+            int k2 = (k + 1) % ARIA_NPRESETS;
+            double res[2];
+            for (int pass = 0; pass < 2; pass++) {
+                aria_t *w = aria_new(SR);
+                aria_preset_values(pass ? k2 : k, hv);
+                for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, hv[i]);
+                double s2 = 0;
+                int total = SR / 10 + (pass ? 0 : SR / 10) + SR / 20 + SR * 12 + SR / 10;
+                for (int t = 0, step = 0; t < total; step++) {
+                    if (step == 0) { int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; } continue; }
+                    if (step == 1) { aria_note_on(w, 60, 60, 0.8f); aria_note_on(w, 64, 64, 0.8f); int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; } continue; }
+                    if (step == 2) {
+                        if (!pass) { aria_preset_values(k2, hv); for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, hv[i]); }
+                        int M = SR / 20; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; }
+                        aria_note_off(w, 60); aria_note_off(w, 64);
+                        continue;
+                    }
+                    int m = total - t > 1024 ? 1024 : total - t;
+                    aria_render(w, hl, hr, m);
+                    t += m;
+                    if (t > total - SR / 10)
+                        for (int i = 0; i < m; i++) s2 += (double)hl[i] * hl[i] + (double)hr[i] * hr[i];
+                }
+                res[pass] = sqrt(s2 / (SR / 5));
+                aria_free(w);
+            }
+            double a = res[0], b = res[1];
+            char what[160];
+            snprintf(what, sizeof what, "patch %d -> %d while keys are held: %.5f rms 12 s after the keys (%.5f without the change)", k, k2, a, b);
+            if (a > b * 2.0 + 5e-3) printf("FAIL held %s\n", what);
+            CHECK(a <= b * 2.0 + 5e-3, what);   /* (a hanging note is far louder than a tail dying away) */
+        }
     }
     printf(fails ? "\n%d FAILED\n" : "\nall passed\n", fails);
     return fails != 0;
