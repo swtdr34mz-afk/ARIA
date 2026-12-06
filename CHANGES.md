@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 1.6.8
 - Fix: no more hanging notes when you change the preset while holding keys (e.g. to a mono or arpeggiator preset, or back). Letting go of the keys now always ends the notes.
 
 ## 1.6.7
