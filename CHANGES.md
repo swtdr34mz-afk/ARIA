@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- Fix: chord changes written in the DAW keep every note - a note shared by both chords (its new start arriving before the old end) no longer drops out of the arpeggio or gets cut.
 
 ## 1.6.8
 - Fix: no more hanging notes when you change the preset while holding keys (e.g. to a mono or arpeggiator preset, or back). Letting go of the keys now always ends the notes.
