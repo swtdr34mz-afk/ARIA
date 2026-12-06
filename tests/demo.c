@@ -404,6 +404,20 @@ int main(void)
         printf("CPU:  %d s of audio (8 voices, worst case) in %.2f s: %.1f%% of one core\n", secs, used, 100.0 * used / secs);
     }
     aria_free(a);
+    /* the amp envelope's RELEASE all the way up: the note still sounds a second after the key (a release cut short
+       was a bug in SUPER GEMEIN - this keeps it from coming back) */
+    {
+        aria_t *w = aria_new(SR);
+        for (int t = 0; t < 2; t++) { aria_param(w, TP(t, TP_AE_S), 1.0f); aria_param(w, TP(t, TP_AE_R), 1.0f); }
+        static float l[SR], r[SR];
+        aria_render(w, l, r, SR / 10); aria_note_on(w, 1, 60, 0.8f); aria_render(w, l, r, SR / 2); aria_note_off(w, 1);
+        aria_render(w, l, r, SR); aria_render(w, l, r, SR / 10);
+        double s2 = 0; for (int k = 0; k < SR / 10; k++) s2 += l[k] * l[k] + r[k] * r[k];
+        double rms = sqrt(s2 / (SR / 5));
+        printf("release max: %.4f rms a second after the key\n", rms);
+        CHECK(rms > 0.001, "AMP ENV RELEASE at max: still sounds a second after the key");
+        aria_free(w);
+    }
     printf(fails ? "\n%d FAILED\n" : "\nall passed\n", fails);
     return fails != 0;
 }
