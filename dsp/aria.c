@@ -128,6 +128,9 @@ struct aria {
     uint8_t h_down[128], h_latched[128];  /* HOLD: keys down, keys let go but held */
     float note_gain;                     /* the level of the notes being started (LOW SPLIT's BALANCE) */
     float obuf[2][CHUNK]; int opos;      /* the chunk rendered, and how much of it is given out */
+    unsigned char kcount[128];   /* how often a key is down: a DAW may start a note again before ending it */
+    unsigned kagain[128];   /* when it came again (the old note-off follows at once, in a DAW) */
+    unsigned keyclock;
 };
 
 static void hold_released(aria_t *a);
@@ -881,7 +884,8 @@ static void ls_note_off(aria_t *a, int id)
 
 /* HOLD: the keys let go keep sounding; once every key is up, the next key lets the held ones go first (a new chord
  * replaces the old); HOLD off lets go of what only it held */
-void aria_note_on(aria_t *a, int id, int note, float vel)
+static void aria_note_off_k(aria_t *a, int id);
+static void aria_note_on_k(aria_t *a, int id, int note, float vel)
 {
     if (note < 0 || note > 127) return;
     if (id < 0 || id > 127) { core_note_on(a, id, note, vel); return; }   /* (not a key: as it is) */
@@ -895,7 +899,7 @@ void aria_note_on(aria_t *a, int id, int note, float vel)
     a->h_down[id] = 1;
     ls_note_on(a, id, note, vel);
 }
-void aria_note_off(aria_t *a, int id)
+static void aria_note_off_k(aria_t *a, int id)
 {
     if (id < 0 || id > 127) { core_note_off(a, id); return; }
     a->h_down[id] = 0;
@@ -935,6 +939,7 @@ void aria_pressure(aria_t *a, float v) { a->press = clampf(v, 0, 1); }
 void aria_tempo(aria_t *a, float bpm) { if (bpm > 10) a->bpm = bpm; }
 void aria_all_off(aria_t *a)
 {
+    memset(a->kcount, 0, sizeof a->kcount);
     memset(a->held, 0, sizeof a->held);
     memset(a->ls_mapped, -1, sizeof a->ls_mapped); memset(a->ls_held, 0, sizeof a->ls_held); memset(a->ls_latched, 0, sizeof a->ls_latched);
     memset(a->h_down, 0, sizeof a->h_down); memset(a->h_latched, 0, sizeof a->h_latched);
@@ -947,6 +952,7 @@ void aria_all_off(aria_t *a)
 }
 void aria_panic(aria_t *a)
 {
+    memset(a->kcount, 0, sizeof a->kcount);
     memset(a->held, 0, sizeof a->held);
     memset(a->ls_mapped, -1, sizeof a->ls_mapped); memset(a->ls_held, 0, sizeof a->ls_held); memset(a->ls_latched, 0, sizeof a->ls_latched);
     memset(a->h_down, 0, sizeof a->h_down); memset(a->h_latched, 0, sizeof a->h_latched); a->ls_root = -1;
@@ -1404,6 +1410,7 @@ static void render_chunk(aria_t *a, float *outl, float *outr)
 
 void aria_render(aria_t *a, float *outl, float *outr, int n)
 {
+    a->keyclock += (unsigned)n;
     while (n > 0) {
         if (a->opos >= CHUNK) { render_chunk(a, a->obuf[0], a->obuf[1]); a->opos = 0; }
         int m = CHUNK - a->opos;
@@ -1444,4 +1451,24 @@ int aria_held_notes(const aria_t *a, int8_t out[16])
             if (hit) { out[n++] = (int8_t)note; break; }
         }
     return n;
+}
+
+/* the same note again before its end (a DAW's next chord sharing a note, its note-on before the old note-off): the key
+   counts twice, and the old note-off does not cut the new note (in the arpeggio or a voice) */
+void aria_note_on(aria_t *a, int id, int note, float vel)
+{
+    if (vel <= 0.0f) { aria_note_off(a, id); return; }
+    if (id < 0 || id > 127) { aria_note_on_k(a, id, note, vel); return; }
+    int k_ = (id);
+    if (a->kcount[k_] > 0) a->kagain[k_] = a->keyclock;
+    if (a->kcount[k_] < 255) a->kcount[k_]++;
+    aria_note_on_k(a, id, note, vel);
+}
+void aria_note_off(aria_t *a, int id)
+{
+    if (id < 0 || id > 127) { aria_note_off_k(a, id); return; }
+    int k_ = (id);
+    if (a->kcount[k_] > 1 && a->keyclock - a->kagain[k_] < 1024u) { a->kcount[k_]--; return; }
+    a->kcount[k_] = 0;
+    aria_note_off_k(a, id);
 }
