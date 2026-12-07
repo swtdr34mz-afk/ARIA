@@ -76,6 +76,7 @@ public:
         aria_factory_keymaps(engine);
         rate = 44100.0;
         for (int p = 0; p < ARIA_NPARAM; p++) sent[p] = -1.0f;
+        setProgram(1);                   /* a new instance starts with WARM STRINGS, not INIT */
     }
     ~AriaMpc() override { aria_free(engine); }
 

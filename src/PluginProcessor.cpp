@@ -59,6 +59,7 @@ AriaProcessor::AriaProcessor()
     aria_factory_keymaps(engine);
     loadUserPresets();
     setupRemote();
+    setCurrentProgram(1);                    /* a new instance starts with WARM STRINGS, not INIT (a saved state replaces it) */
 }
 
 /* the phone remote: timbre A's filters, envelopes and voice, the delay, ARP / LATCH / CHORD, ALL OFF and the presets

@@ -7,6 +7,10 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- A new instance starts with WARM STRINGS instead of INIT (INIT stays the first sound in the list).
+- [minor] New look: the knobs, fader caps and rubber buttons are drawn for your screen's pixels - sharp at any window size and in the zoom - and no two are exactly alike (ribbed skirts, spun caps, a little wear); the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
+- Click the sound's name in the PRESET display: every sound in a menu, by category (your own under USER).
+- Fix: knob and fader labels no longer touch each other (WAVE MIX / FM AMT, the mixer's faders).
 
 ## 1.6.11
 - Tests: a click test (wave, the effects in and out, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->
