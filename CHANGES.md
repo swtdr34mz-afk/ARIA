@@ -8,7 +8,7 @@ Discord post follow.
 
 ## Unreleased
 - A new instance starts with WARM STRINGS instead of INIT (INIT stays the first sound in the list).
-- [minor] New look: the knobs are rendered like real ones - a glossy fluted black skirt, a spun aluminium cap, the lamp's reflections and a soft shadow - drawn for your screen's pixels (sharp at any size and in the zoom), and no two are exactly alike; fader caps and rubber buttons too; the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
+- [minor] New look: the knobs are MATRATZE's (a black ribbed skirt, an aluminium cap with a white dot), drawn for your screen's pixels (sharp at any size and in the zoom), no two exactly alike; fader caps (a little crooked, worn, their shadows by the lamp) and rubber buttons too; the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
 - Click the sound's name in the PRESET display: every sound in a menu, by category (your own under USER).
 - Fix: knob and fader labels no longer touch each other (WAVE MIX / FM AMT, the mixer's faders); the headings of narrow sections (PERFORM) no longer run into their neighbours.
 
