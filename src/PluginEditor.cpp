@@ -88,10 +88,12 @@ void Knob::paint(juce::Graphics &g)
     float a = -0.75f * PI + 1.5f * PI * (value() / aria_param_max(index()));
     float rc = R * (big ? 0.64f : 0.6f);
     float sx = std::sin(a), sy = -std::cos(a);
-    g.setColour(juce::Colours::black.withAlpha(0.7f));
-    g.drawLine(cx + sx * (rc + 1.5f) + 0.6f, cy + sy * (rc + 1.5f) + 0.8f, cx + sx * (R - 1.0f) + 0.6f, cy + sy * (R - 1.0f) + 0.8f, 2.4f);
-    g.setColour(Colour(0xfff7f7f5));
-    g.drawLine(cx + sx * (rc + 1.5f), cy + sy * (rc + 1.5f), cx + sx * (R - 1.0f), cy + sy * (R - 1.0f), 2.0f);
+    /* the pointer: a line printed on the skirt's top (not down its fluted side), a little worn */
+    float r0 = rc + R * 0.05f, r1 = R * 0.83f;
+    g.setColour(Colour(0x66000000));
+    g.drawLine(cx + sx * r0, cy + sy * r0 + 0.35f, cx + sx * r1, cy + sy * r1 + 0.35f, 2.8f);
+    g.setColour(Colour(0xffe8e5dc));
+    g.drawLine(cx + sx * r0, cy + sy * r0, cx + sx * r1, cy + sy * r1, 2.4f);
     g.setColour(Colour(0x55000000));                 /* (an engraved dot on the cap's edge) */
     g.fillEllipse(cx + sx * (rc - 3.2f) - 1.2f, cy + sy * (rc - 3.2f) - 1.2f, 2.4f, 2.4f);
 }
@@ -160,8 +162,13 @@ void Fader::paint(juce::Graphics &g)
     float y = top + 7.0f + (len - 14.0f) * (1.0f - value()) - 7.0f;
     float dn = aria_art::density(g);
     auto seed = (juce::uint32)index() * 17u;
-    aria_art::drawCentred(g, aria_art::cached("f" + juce::String(dn, 2) + "_" + juce::String((int)seed),
-                                              [&] { return aria_art::faderCapPx(dn, seed); }), cx, y + 7.0f, dn);
+    /* the shadow longer the farther the cap is from the lamp (up left); a cap sits a little off its slot's middle */
+    auto pos = getBoundsInParent().getCentre().toFloat();
+    float fromLamp = juce::jlimit(0.0f, 1.0f, (pos.x / (float)Panel::W) * 0.5f + ((pos.y + y) / (float)Panel::H) * 0.5f);
+    int fl = (int)std::lround(fromLamp * 6.0f);
+    float off = (float)((int)(seed % 5u) - 2) * 0.18f;
+    aria_art::drawCentred(g, aria_art::cached("f" + juce::String(dn, 2) + "_" + juce::String((int)seed) + "_" + juce::String(fl),
+                                              [&] { return aria_art::faderCapPx(dn, seed, (float)fl / 6.0f); }), cx + off, y + 7.0f, dn);
 }
 
 void Fader::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }

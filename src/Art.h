@@ -20,7 +20,7 @@ void releaseCaches();                    /* (the last editor closed) */
 /* The parts as the window shows them: made for the screen's pixels (sharp at any window size and in the zoom), each a
  * little different (seed: rib phase, cap brightness, wear). Sizes in pixels; the picture's centre is the part's. */
 juce::Image knobPx(float rPx, bool big, juce::uint32 seed);       /* skirt radius rPx, without the pointer */
-juce::Image faderCapPx(float unitPx, juce::uint32 seed);          /* the 24 x 14 cap at unitPx pixels a unit */
+juce::Image faderCapPx(float unitPx, juce::uint32 seed, float fromLamp);   /* the 24 x 14 cap; fromLamp 0..1: its shadow's length */
 juce::Image buttonPx(float wPx, float hPx, float radPx, juce::Colour col, bool lit, juce::uint32 seed);
 /* a picture kept by key (sizes and seeds in it); cleared with releaseCaches */
 const juce::Image &cached(const juce::String &key, const std::function<juce::Image()> &make);
