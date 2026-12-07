@@ -8,6 +8,9 @@ Discord post follow.
 
 ## Unreleased
 
+<!-- no-announce -->
+- Mac installer: the VST3 now goes into /Library/Audio/Plug-Ins/VST3/SWTDR34MZ (same as P0RT4L); an older copy right in VST3 is removed, so the DAW does not list it twice.
+
 ## 1.7.0
 - A new instance starts with WARM STRINGS instead of INIT (INIT stays the first sound in the list).
 - New look: the knobs, fader caps and rubber buttons are drawn for your screen's pixels - sharp at any window size and in the zoom - and no two are exactly alike (ribbed skirts, spun caps, a little wear); the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
