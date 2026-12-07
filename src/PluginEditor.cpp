@@ -86,16 +86,16 @@ void Knob::paint(juce::Graphics &g)
     float d = big ? 50.0f : 36.0f, R = d * 0.5f, ring = d + 14.0f;
     float cx = w * 0.5f, cy = ring * 0.5f + 1.0f;
     float a = -0.75f * PI + 1.5f * PI * (value() / aria_param_max(index()));
-    float rc = R * (big ? 0.64f : 0.6f);
     float sx = std::sin(a), sy = -std::cos(a);
-    /* the pointer: a line printed on the skirt's top (not down its fluted side), a little worn */
-    float r0 = rc + R * 0.05f, r1 = R * 0.83f;
-    g.setColour(Colour(0x66000000));
-    g.drawLine(cx + sx * r0, cy + sy * r0 + 0.35f, cx + sx * r1, cy + sy * r1 + 0.35f, 2.8f);
-    g.setColour(Colour(0xffe8e5dc));
-    g.drawLine(cx + sx * r0, cy + sy * r0, cx + sx * r1, cy + sy * r1, 2.4f);
-    g.setColour(Colour(0x55000000));                 /* (an engraved dot on the cap's edge) */
-    g.fillEllipse(cx + sx * (rc - 3.2f) - 1.2f, cy + sy * (rc - 3.2f) - 1.2f, 2.4f, 2.4f);
+    /* the pointer: a white dot printed on the flange at the knob's foot (as on the reference) */
+    float pr = R * 0.925f, pd = big ? 3.4f : 3.0f;
+    g.setColour(Colour(0x55000000));
+    g.fillEllipse(cx + sx * pr - pd * 0.5f, cy + sy * pr - pd * 0.5f + 0.4f, pd, pd);
+    g.setColour(Colour(0xffefece4));
+    g.fillEllipse(cx + sx * pr - pd * 0.5f, cy + sy * pr - pd * 0.5f, pd, pd);
+    g.setColour(Colour(0x66000000));                 /* (and a small dark dot near the insert's edge) */
+    float ir = R * 0.47f;
+    g.fillEllipse(cx + sx * ir - 1.1f, cy + sy * ir - 1.1f, 2.2f, 2.2f);
 }
 
 void Knob::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
