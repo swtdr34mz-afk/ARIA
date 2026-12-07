@@ -3,6 +3,7 @@
 /* ARIA's sound engine (see aria.h). The render runs in chunks of CHUNK frames: the knobs, LFOs, glide and filter
  * coefficients move once a chunk, the oscillators, envelopes, filters and the delay every sample. */
 #include "aria.h"
+#include "swtd_vcm.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +96,8 @@ struct aria {
     float p[ARIA_NPARAM];                /* the parameters */
     float ps[ARIA_NPARAM];               /* smoothed */
     voice_t v[ARIA_VOICES];
+    swtd_vcm_card_t vcm[ARIA_VOICES * 2];   /* VCM: a card per voice and oscillator */
+    float vcm_at;                        /* (the amount they were made for) */
     timbre_t tb[ARIA_TIMBRES];
     delay_t dl;
     float hp_s[2];                       /* the low cut */
@@ -229,6 +232,7 @@ aria_t *aria_new(float sr)
     a->bpm = 120;
     a->arp_cur = -1; a->arp_slot = -1;
     a->opos = CHUNK;
+    a->vcm_at = 0.0f; swtd_vcm_make(a->vcm, ARIA_VOICES, 2, swtd_vcm_seed("aria"), 0.0f);   /* (VCM off: neutral cards) */
     memset(a->ls_mapped, -1, sizeof a->ls_mapped); a->ls_root = -1; a->note_gain = 1.0f;
     aria_defaults(a);
     aria_set_rate(a, sr);
@@ -981,6 +985,9 @@ static void voice_control(aria_t *a, voice_t *v)
     const float *P = &a->ps[TP(t, 0)];
     const timbre_t *tb = &a->tb[t];
     float sr = a->vsr;
+    /* VCM: this voice's card (made again only when the amount changes) */
+    if (a->p[GP_VCM] != a->vcm_at) { a->vcm_at = a->p[GP_VCM]; swtd_vcm_make(a->vcm, ARIA_VOICES, 2, swtd_vcm_seed("aria"), a->p[GP_VCM]); }
+    const swtd_vcm_card_t *vc = &a->vcm[(v - a->v) * 2];
     /* glide */
     if (P[TP_GLIDE] > 0.001f) {
         float tc = 0.002f + 2.0f * P[TP_GLIDE] * P[TP_GLIDE];
@@ -1016,8 +1023,8 @@ static void voice_control(aria_t *a, voice_t *v)
     v->dr1 = v->dr1 * 0.9985f + rndf(&v->seed) * 0.004f;
     v->dr2 = v->dr2 * 0.9985f + rndf(&v->seed) * 0.004f;
     float drift = 0.25f + det * 0.6f;
-    float n1 = base + v->dr1 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O1_OCT)]] + (P[TP_O1_FREQ] - 0.5f) * 14.0f + v->dt1 * det * 0.25f + m_o1;
-    float n2 = base + v->dr2 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O2_OCT)]] + (P[TP_O2_FREQ] - 0.5f) * 14.0f + v->dt2 * det * 0.25f + m_o2;
+    float n1 = base + v->dr1 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O1_OCT)]] + (P[TP_O1_FREQ] - 0.5f) * 14.0f + v->dt1 * det * 0.25f + m_o1 + vc[0].cents * 0.01f;
+    float n2 = base + v->dr2 * drift + OCT_SEMI[(int)a->p[TP(t, TP_O2_OCT)]] + (P[TP_O2_FREQ] - 0.5f) * 14.0f + v->dt2 * det * 0.25f + m_o2 + vc[1].cents * 0.01f;
     float f1 = 440.0f * exp2f((n1 - 69.0f) / 12.0f), f2 = 440.0f * exp2f((n2 - 69.0f) / 12.0f);
     v->inc1 = clampf(f1 / sr, 0, 0.45f);
     v->inc2 = clampf(f2 / sr, 0, 0.45f);
@@ -1035,10 +1042,10 @@ static void voice_control(aria_t *a, voice_t *v)
     float fe = v->fe.lvl * (a->p[TP(t, TP_FE_VEL)] > 0.5f ? (0.3f + 0.7f * v->vel) : 1.0f);
     float kb = (v->pitch - 60.0f) / 12.0f;
     float common = v->dtc * det * 0.15f + a->press * 1.5f;
-    v->cut1 = c1 * 10.0f + (P[TP_F1_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F1_KB)]] + m_f1 + common;
-    v->cut2 = c2 * 10.0f + (P[TP_F2_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F2_KB)]] + m_f2 + common;
-    v->k1 = P[TP_F1_RES] * 1.4f;               /* (self-oscillates from about 0.72) */
-    v->k2 = P[TP_F2_RES] * 1.4f;
+    v->cut1 = c1 * 10.0f + (P[TP_F1_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F1_KB)]] + m_f1 + common + vc[0].cutoff;
+    v->cut2 = c2 * 10.0f + (P[TP_F2_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F2_KB)]] + m_f2 + common + vc[0].cutoff2;
+    v->k1 = clampf(P[TP_F1_RES] + vc[0].reso, 0, 1) * 1.4f;               /* (self-oscillates from about 0.72) */
+    v->k2 = clampf(P[TP_F2_RES] + vc[0].reso, 0, 1) * 1.4f;
     v->c_pw = m_pw; v->c_amp = m_amp; v->c_pan = m_pan; v->c_fm = m_fm;
 }
 
@@ -1114,9 +1121,10 @@ static void voice_render(aria_t *a, voice_t *v, int n)
     finc[0] = 1.0f / (env_time(P[TP_FE_A]) * esr); finc[1] = 1.0f / (env_time(P[TP_FE_D]) * esr); finc[3] = 1.0f / (env_time(P[TP_FE_R]) * esr);
     ainc[0] = 1.0f / (env_time(P[TP_AE_A]) * esr); ainc[1] = 1.0f / (env_time(P[TP_AE_D]) * esr); ainc[3] = 1.0f / (env_time(P[TP_AE_R]) * esr);
     finc[2] = ainc[2] = 0;
+    { const float ve = a->vcm[(v - a->v) * 2].env; for (int i = 0; i < 4; i++) { finc[i] /= ve; ainc[i] /= ve; } }   /* (VCM: a shade quicker or slower) */
     int floop = R[TP_FE_LOOP] > 0.5f, aloop = R[TP_AE_LOOP] > 0.5f;
     float velg = R[TP_AE_VEL] > 0.5f ? 0.2f + 0.8f * v->vel : 1.0f;
-    float level = P[TP_VCA_LEVEL] * P[TP_VCA_LEVEL] * 1.2f * velg * (1.0f + v->c_amp) * v->gain;
+    float level = P[TP_VCA_LEVEL] * P[TP_VCA_LEVEL] * 1.2f * velg * (1.0f + v->c_amp) * v->gain * a->vcm[(v - a->v) * 2].level;
     float pan0 = (P[TP_VCA_PAN] - 0.5f) * 2.0f + v->pan + v->c_pan;
     float pw1b = P[TP_O1_PW] + v->c_pw, pw2b = P[TP_O2_PW] + v->c_pw;
     float i1b = v->inc1, i2b = v->inc2, im = v->incm;

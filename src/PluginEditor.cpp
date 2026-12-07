@@ -614,7 +614,7 @@ void Panel::build()
           b->small = true;
       } }
     { auto &m = add("VOICES", x, ROW2, 242, H2); x += 242;
-      knob(m, TP_DETUNE, true, "DETUNE"); knob(m, GP_VC_SPLIT, false, "SPLIT");
+      knob(m, TP_DETUNE, true, "DETUNE"); knob(m, GP_VC_SPLIT, false, "SPLIT"); knob(m, GP_VCM, false, "VCM");
       button(m, B::ACTION, 0, false, "EDIT A")->onPress = [this] { proc.editTimbre.store(0); repaint(); };
       m.buttons.back()->lit = [this] { return proc.editTimbre.load() == 0; };
       button(m, B::ACTION, 0, false, "EDIT B")->onPress = [this] { proc.editTimbre.store(1); repaint(); };
@@ -960,7 +960,7 @@ void Panel::paint(juce::Graphics &g)
         g.setColour(m.accent ? accent : Colour(0xffeceded));
         g.setFont(hf);
         g.drawText(m.title, juce::Rectangle<float>(cx - tw * 0.5f - 4, hy - 8, tw - MAG + 8, 16), juce::Justification::centred);
-        {                                             /* a small magnifier after the title: a click shows the section large */
+        if (swtd::HelpSettings::zoom()) {             /* a small magnifier after the title: a click shows the section large (Section zoom on, in the ?) */
             const juce::Point<float> c(cx + tw * 0.5f - 4.5f, hy - 0.6f);
             g.setColour(Colour(0xffa9abaf));
             g.drawEllipse(juce::Rectangle<float>(6.4f, 6.4f).withCentre(c), 1.2f);
@@ -1064,7 +1064,9 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     sized = true;
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
     addAndMakeVisible(help);
-    help.place(0.8956f, 0.049f, 0.0156f);
+    help.withZoom();
+    help.onChange = [this] { if (!swtd::HelpSettings::zoom() && zoomed >= 0) zoomTo(-1); panel.repaint(); };
+    placeHelp();
     swtd::fitToScreen(*this);   /* never larger than the screen it opens on */
     tips.setFinder([this](juce::Component &c, juce::Point<int> pt) -> swtd::Found {
         juce::ignoreUnused(c, pt);
@@ -1090,6 +1092,7 @@ juce::AffineTransform AriaEditor::panelTransform(int section) const
 
 void AriaEditor::zoomTo(int section)
 {
+    if (section >= 0 && !swtd::HelpSettings::zoom()) return;   /* (Section zoom off, in the ?) */
     if (section == zoomed) section = -1;     /* (its heading again: back) */
     zoomed = section;
     animFrom = panel.getTransform();
@@ -1116,9 +1119,12 @@ void AriaEditor::animate()
     }
 }
 
+/* the "?": right beside the PHONE button, the same place in every plugin */
+void AriaEditor::placeHelp() { help.placeBesidePhone({1640.0f, 30.0f, 100.0f, 26.0f}, (float)Panel::W, (float)Panel::H); }
+
 void AriaEditor::resized()
 {
-    help.place(0.8956f, 0.049f, 0.0156f);
+    placeHelp();
     float s = (float)getWidth() / (float)Panel::W;
     panel.setTransform(panelTransform(zoomed));
     if (shade) {
