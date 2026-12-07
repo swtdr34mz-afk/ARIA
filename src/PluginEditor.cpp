@@ -955,8 +955,10 @@ void Panel::paint(juce::Graphics &g)
         float tw = juce::GlyphArrangement::getStringWidth(hf, m.title) + MAG;   /* (the title and its magnifier) */
         float cx = (float)m.x + (float)m.w * 0.5f, hy = (float)m.y + 9.0f;
         g.setColour(m.col.withAlpha(0.55f));          /* the heading's rules in the section's colour */
-        g.drawLine((float)m.x + 12, hy, cx - tw * 0.5f - 8, hy, 1.2f);
-        g.drawLine(cx + tw * 0.5f + 8, hy, (float)(m.x + m.w) - 12, hy, 1.2f);
+        if (cx - tw * 0.5f - 8 > (float)m.x + 18) {   /* (a narrow section: no rules, they would reach its neighbours) */
+            g.drawLine((float)m.x + 12, hy, cx - tw * 0.5f - 8, hy, 1.2f);
+            g.drawLine(cx + tw * 0.5f + 8, hy, (float)(m.x + m.w) - 12, hy, 1.2f);
+        }
         g.setColour(m.accent ? accent : Colour(0xffeceded));
         g.setFont(hf);
         g.drawText(m.title, juce::Rectangle<float>(cx - tw * 0.5f - 4, hy - 8, tw - MAG + 8, 16), juce::Justification::centred);

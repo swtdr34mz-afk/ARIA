@@ -8,9 +8,9 @@ Discord post follow.
 
 ## Unreleased
 - A new instance starts with WARM STRINGS instead of INIT (INIT stays the first sound in the list).
-- [minor] New look: the knobs, fader caps and rubber buttons are drawn for your screen's pixels - sharp at any window size and in the zoom - and no two are exactly alike (ribbed skirts, spun caps, a little wear); the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
+- [minor] New look: the knobs are rendered like real ones - a glossy fluted black skirt, a spun aluminium cap, the lamp's reflections and a soft shadow - drawn for your screen's pixels (sharp at any size and in the zoom), and no two are exactly alike; fader caps and rubber buttons too; the panel shows the room's lamp here and there, fine dust and lint, never on a knob.
 - Click the sound's name in the PRESET display: every sound in a menu, by category (your own under USER).
-- Fix: knob and fader labels no longer touch each other (WAVE MIX / FM AMT, the mixer's faders).
+- Fix: knob and fader labels no longer touch each other (WAVE MIX / FM AMT, the mixer's faders); the headings of narrow sections (PERFORM) no longer run into their neighbours.
 
 ## 1.6.11
 - Tests: a click test (wave, the effects in and out, a cutoff jump while a chord sounds) and a NaN test with every parameter at random run on every build. <!-- no-announce -->

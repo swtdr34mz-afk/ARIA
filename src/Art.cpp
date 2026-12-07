@@ -147,46 +147,100 @@ Image pixels(int W, int H, F f)
 }
 } // namespace
 
-/* a Moog-style knob: a black skirt with fine ribs (knurled) and a spun aluminium cap; its shadow falls down right */
+/* A knob as the light sees it: a height field (an aluminium cap, a recess, a fluted black skirt falling to the panel),
+ * its normals, then glossy black plastic and concentrically brushed aluminium under the room's lamp (up left), a soft
+ * fill from the right and a window's reflection; its shadow soft on the panel. Several samples a pixel. */
+namespace {
+struct V3 { float x, y, z; };
+inline V3 nrm(V3 v) { float l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); return { v.x / l, v.y / l, v.z / l }; }
+inline float dot3(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float hash1(float n) { float s = std::sin(n * 12.9898f) * 43758.5453f; return s - std::floor(s); }
+const V3 KEY = nrm({ -0.52f, -0.68f, 0.62f }), FILL = nrm({ 0.7f, 0.25f, 0.65f }), HALF = nrm({ -0.52f, -0.68f, 1.62f });
+}
+
 Image knobPx(float r, bool big, juce::uint32 seed)
 {
     Rng2 R(seed);
-    const int S = (int)std::ceil(2.0f * r * 1.42f);
-    const float capr = r * (big ? 0.64f : 0.6f);
-    const float ribs = std::round(r * 2.0f * PI / juce::jmax(2.2f, r * 0.13f));   /* (fine ribs, a few pixels apart) */
-    const float ribPhase = R.next() * 6.283f, brushPh = R.next() * 6.0f;
-    const float specAmt = 34.0f + R.next() * 26.0f, bright = (R.next() - 0.5f) * 16.0f;
-    const float wear = R.next(), tint = (R.next() - 0.5f) * 4.0f;
-    const float skirt = 1.0f + (R.next() - 0.5f) * 0.12f;      /* (a skirt a shade lighter or darker) */
-    const float rubX = (R.next() - 0.5f) * capr, rubY = (R.next() - 0.5f) * capr;   /* (a rubbed spot on the cap) */
-    return pixels(S, S, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
-        float d = std::hypot(dx, dy), th = std::atan2(dy, dx);
-        float sd = std::hypot(dx - r * 0.14f, dy - r * 0.24f);
-        float sh = std::pow(clamp01(1.0f - (sd - r * 0.9f) / (r * 0.42f)), 2.0f) * 0.8f;
-        float facing = clampf(-(dx * LX + dy * LY) / r, -1, 1);
-        float notch = 0.5f + 0.5f * std::cos(th * ribs + ribPhase);
-        float base = (24.0f + 20.0f * facing) * skirt;
-        float rib = d > capr * 1.08f ? base * (0.5f + 0.75f * std::pow(notch, 2.0f)) + std::pow(notch, 8.0f) * 34.0f * clamp01(facing + 0.45f) : base * 0.5f;
-        float ring = std::exp(-std::pow((d - capr * 1.12f) / (r * 0.05f), 2.0f)) * 22.0f * clamp01(facing + 0.3f);
-        float rimL = std::exp(-std::pow((d - r * 0.97f) / (r * 0.035f), 2.0f)) * 30.0f * clamp01(facing);
-        float col = rib + ring + rimL;
-        cr = col; cg = col; cb = col * 1.04f;
-        if (d < capr) {
-            float brush = std::sin(th * 170.0f + brushPh) * 2.6f + std::sin(d * 1.7f) * 1.6f;
-            float conc = clampf((dx * LX + dy * LY) / capr, -1, 1);
-            float sx = dx + LX * capr * 0.35f, sy = dy + LY * capr * 0.35f;
-            float spec = std::exp(-(sx * sx + sy * sy) / std::pow(capr * 0.5f, 2.0f)) * specAmt;
-            float wedge = std::pow(std::abs(std::cos(th - std::atan2(LY, LX))), 9.0f) * 30.0f;   /* spun metal's bright wedges */
-            float rub = wear > 0.6f ? std::exp(-(std::pow(dx - rubX, 2.0f) + std::pow(dy - rubY, 2.0f)) / std::pow(capr * 0.35f, 2.0f)) * -9.0f : 0.0f;
-            float cv = 152.0f + 46.0f * conc + brush + spec * 0.7f + wedge * 1.4f + bright + rub;
-            float edge = clamp01((d - capr * 0.88f) / (capr * 0.12f));
-            cv *= 1.0f - 0.4f * edge;
-            cr = cv + tint; cg = cv * 1.005f; cb = cv * 1.02f - tint;
-        }
-        float cov = clamp01((r + 0.7f - d) / 1.4f);
-        cr *= cov; cg *= cov; cb *= cov;
-        a = juce::jmax(sh * (1.0f - cov), cov);
-        if (a > 0.0f) { cr /= a; cg /= a; cb /= a; }
+    const int S = (int)std::ceil(2.0f * r * 1.5f);
+    const float N = big ? 14.0f : 12.0f;                     /* the flutes */
+    const float phase = R.next() * 6.283f / N;
+    const float capc = big ? 0.6f : 0.56f, groove = 0.03f;   /* (radii as parts of the skirt's) */
+    const float Hc = 0.62f * r, Hs = 0.56f * r;              /* the cap's and the skirt's top, in pixels */
+    const float capTone = 0.58f + (R.next() - 0.5f) * 0.08f, gloss = 0.9f + R.next() * 0.2f;
+    const float grainSeed = R.next() * 100.0f, rub = R.next();
+    const float rubA = R.next() * 6.283f;
+    auto outline = [&](float ph) {                           /* the skirt's edge: round, scalloped by the flutes */
+        float f = 0.5f - 0.5f * std::cos(N * (ph - phase));
+        return 1.0f - 0.05f * std::pow(f, 2.4f);
+    };
+    auto height = [&](float x, float y) {
+        float d = std::hypot(x, y) / r, ph = std::atan2(y, x);
+        if (d < capc - 0.035f) return Hc;
+        if (d < capc) return Hc - (d - (capc - 0.035f)) / 0.035f * 0.05f * r;   /* the cap's chamfer */
+        if (d < capc + groove) return Hs - 0.05f * r;                           /* the recess round the cap */
+        float g = outline(ph), dn = d / g;
+        if (dn >= 1.0f) return 0.0f;
+        float t = juce::jmax(0.0f, (dn - capc - groove) / (1.0f - capc - groove));
+        return Hs * std::sqrt(juce::jmax(0.0f, 1.0f - std::pow(t, 2.6f)));   /* a rounded shoulder down to the panel */
+    };
+    auto env = [](V3 rf) {                                   /* what the gloss reflects: a window up left, the room */
+        float w = std::exp(-(std::pow(rf.x + 0.42f, 2.0f) + std::pow(rf.y + 0.52f, 2.0f)) / 0.035f) * 1.6f;
+        float w2 = std::exp(-(std::pow(rf.x - 0.55f, 2.0f) + std::pow(rf.y + 0.05f, 2.0f)) / 0.09f) * 0.28f;
+        return 0.035f + 0.05f * juce::jmax(0.0f, -rf.y) + w + w2;
+    };
+    const float e = 0.5f;
+    const int SS = r > 40.0f ? 2 : 3;                       /* samples a pixel, each way (big pictures need fewer) */
+    return pixels(S, S, [&](float dx0, float dy0, float &cr, float &cg, float &cb, float &a) {
+        float sr = 0, sg = 0, sb = 0, sa = 0;
+        for (int sy = 0; sy < SS; sy++)
+            for (int sx = 0; sx < SS; sx++) {
+                float dx = dx0 + ((float)sx + 0.5f) / (float)SS - 0.5f, dy = dy0 + ((float)sy + 0.5f) / (float)SS - 0.5f;
+                float d = std::hypot(dx, dy) / r, ph = std::atan2(dy, dx);
+                float g = outline(ph), dn = d / g;
+                if (dn >= 1.0f) {                            /* the panel: the knob's shadow and its contact */
+                    float ox = dx - 0.16f * r, oy = dy - 0.26f * r;
+                    float sd = std::hypot(ox, oy) / (r * outline(std::atan2(oy, ox)));
+                    float sh = 0.62f * std::exp(-std::pow(juce::jmax(0.0f, sd - 0.86f) / 0.3f, 2.0f));
+                    float ao = 0.55f * std::exp(-(dn - 1.0f) / 0.05f);
+                    sa += juce::jmin(0.9f, sh + ao * (1.0f - sh));
+                    continue;
+                }
+                float hx = (height(dx + e, dy) - height(dx - e, dy)) / (2.0f * e);
+                float hy = (height(dx, dy + e) - height(dx, dy - e)) / (2.0f * e);
+                V3 n = nrm({ -hx, -hy, 1.0f });
+                float ndl = juce::jmax(0.0f, dot3(n, KEY)), ndf = juce::jmax(0.0f, dot3(n, FILL));
+                V3 rf = { 2.0f * n.z * n.x, 2.0f * n.z * n.y, 2.0f * n.z * n.z - 1.0f };
+                float fres = 0.045f + 0.955f * std::pow(1.0f - juce::jmax(0.0f, n.z), 5.0f);
+                float vr, vg, vb;
+                if (d < capc) {                              /* spun aluminium: brushed in rings */
+                    float rr = d * r;
+                    float grain = (hash1(std::floor(rr * 1.6f) + grainSeed) - 0.5f) * 0.07f + (hash1(std::floor(rr * 5.0f) + grainSeed * 3.0f) - 0.5f) * 0.035f;
+                    V3 t = { -std::sin(ph), std::cos(ph), 0.0f };
+                    float th = dot3(t, HALF);
+                    float aniso = std::pow(juce::jmax(0.0f, 1.0f - th * th), 60.0f);   /* the bright wedges of spun metal */
+                    float rubbed = rub > 0.55f ? 0.06f * std::exp(-std::pow(std::cos(ph - rubA) - 1.0f, 2.0f) / 0.3f) : 0.0f;
+                    float base = capTone * (0.32f + 0.6f * ndl + 0.12f * ndf) + grain - rubbed;
+                    float v = base + 0.55f * aniso + 0.3f * env(rf) * fres * 4.0f;
+                    float edge = d > capc - 0.035f ? 0.55f : 1.0f;
+                    vr = v * edge; vg = v * edge * 1.005f; vb = v * edge * 1.03f;
+                } else {                                     /* black glossy plastic */
+                    float diff = 0.018f * (0.3f + ndl) + 0.008f * ndf;
+                    float spec = std::pow(juce::jmax(0.0f, dot3(n, HALF)), 90.0f) * 0.55f * gloss;
+                    float refl = env(rf) * (0.05f + 0.95f * fres) * 0.55f * gloss;
+                    float v = diff + spec + refl;
+                    if (d < capc + groove) v *= 0.35f;        /* (in the recess: little light) */
+                    vr = v; vg = v; vb = v * 1.06f;
+                }
+                float cov = juce::jlimit(0.0f, 1.0f, (1.0f - dn) * r * 1.5f + 0.5f);
+                sr += vr * cov; sg += vg * cov; sb += vb * cov; sa += cov;
+            }
+        const float ns = (float)(SS * SS);
+        sr /= ns; sg /= ns; sb /= ns; sa /= ns;
+        a = sa;
+        if (a > 0.0f) {
+            auto tone = [](float v) { return 255.0f * std::pow(juce::jlimit(0.0f, 1.0f, v), 1.0f / 2.2f); };   /* (light is linear; the screen isn't) */
+            cr = tone(sr / a); cg = tone(sg / a); cb = tone(sb / a);
+        } else cr = cg = cb = 0.0f;
     });
 }
 
