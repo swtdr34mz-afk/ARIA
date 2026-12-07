@@ -17,6 +17,14 @@ const Colour C_LINE(0xff2c2d30), C_HEAD_LINE(0xff3a3b3f), C_TEXT(0xffcfd0d2), C_
 const Colour C_TICK(0xff6c6f73), C_OLED(0xffdff3ff);
 constexpr float PI = 3.14159265f;
 constexpr float MAG = 13.0f;                /* (a section heading's magnifier: its width after the title) */
+/* how much a knob was turned over the years (the wear it shows, as on MATRATZE): the ones played every day, the rest */
+float useOf(int p)
+{
+    juce::String n(aria_param_info(p)->name);
+    for (auto *h : { "CUTOFF", "RES", "VOLUME", "GLIDE", "DETUNE", "ENV", "MIX", "RATE" }) if (n.contains(h)) return 0.85f;
+    for (auto *k : { "SPLIT", "BALANCE", "LOW CUT", "KEY MAP", "SPREAD", "PAN" }) if (n.contains(k)) return 0.08f;
+    return 0.35f;
+}
 }
 
 /* ------------------------------------------------------------------------------------ fonts --- */
@@ -87,12 +95,15 @@ void Knob::paint(juce::Graphics &g)
     float cx = w * 0.5f, cy = ring * 0.5f + 1.0f;
     float a = -0.75f * PI + 1.5f * PI * (value() / aria_param_max(index()));
     float sx = std::sin(a), sy = -std::cos(a);
-    /* the pointer: a white dot on the cap (as MATRATZE's) */
-    float capr = R * (big ? 0.58f : 0.62f), dr = R * (0.075f + 0.01f * (float)(index() % 10) / 10.0f);
-    juce::Point<float> dot(cx + sx * capr * 0.82f, cy + sy * capr * 0.82f);
-    g.setColour(Colour(0x40000000));
-    g.fillEllipse(dot.x - dr + 0.3f, dot.y - dr + 0.5f, dr * 2, dr * 2);
-    g.setColour(Colour(236, 236, 230));
+    /* the white dot on the knob's top ring (as MATRATZE's: the top drawn higher than the foot) */
+    const float rr = R * 0.92f;
+    auto tc = juce::Point<float>(cx, cy) + aria_art::knobTop(rr, 100u + (juce::uint32)index());
+    float capr = rr * (big ? 0.74f : 0.8f), pr = (capr + rr * 0.93f) * 0.5f;
+    float dr = rr * (0.055f + 0.008f * (float)(index() % 10) / 10.0f);
+    juce::Point<float> dot(tc.x + sx * pr, tc.y + sy * pr);
+    g.setColour(Colour(0x50000000));
+    g.fillEllipse(dot.x - dr + 0.2f, dot.y - dr + 0.35f, dr * 2, dr * 2);
+    g.setColour(Colour(242, 242, 236));
     g.fillEllipse(dot.x - dr, dot.y - dr, dr * 2, dr * 2);
 }
 
@@ -786,12 +797,13 @@ void Panel::paintKnob(juce::Graphics &g, Knob &k)
         g.setColour(major ? Colour(0xffd9dadc) : Colour(0xff8a8d91));
         g.drawLine(cx + std::sin(a) * r0, cy - std::cos(a) * r0, cx + std::sin(a) * r1, cy - std::cos(a) * r1, major ? 1.4f : 1.0f);
     }
-    {                                                /* the knob, made for the screen's pixels; each a little different */
+    {                                                /* MATRATZE's knob, made for the screen's pixels; each a little different */
         float dn = aria_art::density(g);
-        auto seed = (juce::uint32)(k.index() * 31 + (k.big ? 7 : 0));
-        float rp = d * 0.5f * dn;
-        aria_art::drawCentred(g, aria_art::cached("k" + juce::String(rp, 1) + (k.big ? "b" : "s") + juce::String((int)seed),
-                                                  [&] { return aria_art::knobPx(rp, k.big, seed); }), cx, cy, dn);
+        auto seed = 100u + (juce::uint32)k.index();
+        float rr = d * 0.5f * 0.92f;
+        aria_art::drawCentred(g, aria_art::cached("k" + juce::String(rr * dn, 1) + (k.big ? "c" : "k") + juce::String((int)seed),
+                                                  [&] { return aria_art::knobPx(rr * dn, k.big, seed, useOf(k.index())); }),
+                              cx, cy - aria_art::knobLift(rr) * 0.5f, dn);
     }
     g.setColour(Colour(0xffd4d5d7));
     g.setFont(Fonts::get().label(11.5f));
