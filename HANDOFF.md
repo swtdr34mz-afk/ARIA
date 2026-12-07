@@ -12,3 +12,9 @@
 ones when the skin is next rendered.
 
 **Nächster Schritt:** Tom's feedback on the look in the DAW.
+
+## Stand 7.12.2026 (Ende der Sitzung)
+- PR #32 (gui-matratze): Potis 1:1 aus MATRATZE gui-realism (`mzk::knob`), abgenutzte Faderkappen/Buttons, Lampe/Staub, Preset-Menue, WARM STRINGS als Start.
+- Schaerfe: Teile werden in exakt der Bildschirm-Dichte gerendert und auf ganze Pixel gelegt; waehrend des Zooms nur wenige Groessen (`aria_art::moving`), danach neu scharf.
+- Hinweis: MATRATZE gui-realism ist dort noch nicht gemerged; aendert sich der Poti dort, hier nachziehen.
+- Offen: MPC-Skin nutzt noch die alten Poti-Bilder (naechster Schritt: aus `knobPx` neu rendern).

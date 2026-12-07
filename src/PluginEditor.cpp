@@ -1129,8 +1129,10 @@ void AriaEditor::animate()
     panel.setTransform(m);
     auto *sh = static_cast<Shade *>(shade.get());
     if (zoomed >= 0) { sh->hole = panel.sectionRect(zoomed).transformedBy(m); sh->repaint(); }
+    aria_art::moving = t < 1.0;
     if (t >= 1.0) {
         anim.stopTimer();
+        panel.repaint();                         /* (now sharp for the size it has come to) */
         if (zoomed < 0) sh->setVisible(false);
     }
 }

@@ -107,15 +107,19 @@ void drawCentred(juce::Graphics &g, const Image &img, float x, float y, float d,
 {
     if (!img.isValid()) return;
     g.setOpacity(opacity);
-    float w = (float)img.getWidth() / d, h = (float)img.getHeight() / d;
-    g.drawImageTransformed(img, juce::AffineTransform::scale(1.0f / d).translated(x - w * 0.5f, y - h * 0.5f));
+    /* one picture pixel on one screen pixel: its corner on a whole pixel (no resampling, no blur) */
+    float px = std::round(x * d - (float)img.getWidth() * 0.5f), py = std::round(y * d - (float)img.getHeight() * 0.5f);
+    g.drawImageTransformed(img, juce::AffineTransform::translation(px, py).scaled(1.0f / d));
     g.setOpacity(1.0f);
 }
 
+bool moving = false;
 float density(juce::Graphics &g)
 {
+    /* the screen's own pixels a unit (pictures made for exactly these are drawn 1:1, sharp); in steps of 1/50 */
     float d = juce::jlimit(0.5f, 12.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
-    return std::pow(2.0f, std::ceil(std::log2(d) * 4.0f - 0.05f) / 4.0f);
+    if (moving) return std::pow(2.0f, std::ceil(std::log2(d) * 4.0f - 0.05f) / 4.0f);   /* (zooming: a few sizes only) */
+    return std::round(d * 50.0f) / 50.0f;
 }
 
 /* ------------------------------------------------------------------------- the parts, pixel by pixel --- */

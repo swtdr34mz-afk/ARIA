@@ -28,8 +28,9 @@ juce::Image buttonPx(float wPx, float hPx, float radPx, juce::Colour col, bool l
 const juce::Image &cached(const juce::String &key, const std::function<juce::Image()> &make);
 /* draws a picture made at d pixels a unit, centred on (x, y) in units */
 void drawCentred(juce::Graphics &g, const juce::Image &img, float x, float y, float d, float opacity = 1.0f);
-/* the screen's pixels a unit for g, rounded to steps of a quarter octave (so a zoom makes only a few sizes) */
+/* the screen's pixels a unit for g (in steps of 1/50) */
 float density(juce::Graphics &g);
+extern bool moving;                                               /* (the zoom is moving: fewer picture sizes) */
 void screw(juce::Graphics &g, juce::Point<float> c, float r, float angle);
 void bezel(juce::Graphics &g, juce::Rectangle<float> r);        /* a display's recess and its black glass */
 void glass(juce::Graphics &g, juce::Rectangle<float> r);        /* the reflection over a display */
