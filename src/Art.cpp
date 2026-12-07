@@ -86,10 +86,180 @@ Image sidePlate(int w, int h, bool right)
  * which would be freed while the host unloads the DLL; see aria_ui::UiResources) */
 static std::map<int, Image> *knobCache = nullptr;
 static Image *faderImg = nullptr;
+static std::map<juce::String, Image> *pxCache = nullptr;
 void releaseCaches()
 {
     delete knobCache; knobCache = nullptr;
     delete faderImg; faderImg = nullptr;
+    delete pxCache; pxCache = nullptr;
+}
+
+const Image &cached(const juce::String &key, const std::function<Image()> &make)
+{
+    if (pxCache == nullptr) pxCache = new std::map<juce::String, Image>();
+    auto it = pxCache->find(key);
+    if (it != pxCache->end()) return it->second;
+    if (pxCache->size() > 1200) pxCache->clear();   /* (too many sizes: start over) */
+    return (*pxCache)[key] = make();
+}
+
+void drawCentred(juce::Graphics &g, const Image &img, float x, float y, float d, float opacity)
+{
+    if (!img.isValid()) return;
+    g.setOpacity(opacity);
+    float w = (float)img.getWidth() / d, h = (float)img.getHeight() / d;
+    g.drawImageTransformed(img, juce::AffineTransform::scale(1.0f / d).translated(x - w * 0.5f, y - h * 0.5f));
+    g.setOpacity(1.0f);
+}
+
+float density(juce::Graphics &g)
+{
+    float d = juce::jlimit(0.5f, 12.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    return std::pow(2.0f, std::ceil(std::log2(d) * 4.0f - 0.05f) / 4.0f);
+}
+
+/* ------------------------------------------------------------------------- the parts, pixel by pixel --- */
+namespace {
+constexpr float LX = -0.55f, LY = -0.83f;    /* the lamp: up left */
+inline float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
+inline float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
+struct Rng2 {
+    juce::uint32 s;
+    explicit Rng2(juce::uint32 seed) : s(seed * 2654435761u + 0x9e3779b9u) { if (!s) s = 1; next(); }
+    float next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return (float)(s >> 8) / 16777216.0f; }
+};
+/* a picture made pixel by pixel: f(dx, dy, r, g, b, a) from the centre (r g b 0..255, not premultiplied) */
+template <typename F>
+Image pixels(int W, int H, F f)
+{
+    Image img(Image::ARGB, juce::jmax(1, W), juce::jmax(1, H), true);
+    Image::BitmapData bd(img, Image::BitmapData::writeOnly);
+    const float cx = (float)W * 0.5f, cy = (float)H * 0.5f;
+    for (int y = 0; y < H; y++)
+        for (int x = 0; x < W; x++) {
+            float r, gg, b, a;
+            f((float)x - cx + 0.5f, (float)y - cy + 0.5f, r, gg, b, a);
+            a = clamp01(a);
+            auto *p = (juce::PixelARGB *)bd.getPixelPointer(x, y);
+            p->setARGB(clamp8(a * 255.0f), clamp8(clampf(r, 0, 255) * a), clamp8(clampf(gg, 0, 255) * a), clamp8(clampf(b, 0, 255) * a));
+        }
+    return img;
+}
+} // namespace
+
+/* a Moog-style knob: a black skirt with fine ribs (knurled) and a spun aluminium cap; its shadow falls down right */
+Image knobPx(float r, bool big, juce::uint32 seed)
+{
+    Rng2 R(seed);
+    const int S = (int)std::ceil(2.0f * r * 1.42f);
+    const float capr = r * (big ? 0.64f : 0.6f);
+    const float ribs = std::round(r * 2.0f * PI / juce::jmax(2.2f, r * 0.13f));   /* (fine ribs, a few pixels apart) */
+    const float ribPhase = R.next() * 6.283f, brushPh = R.next() * 6.0f;
+    const float specAmt = 34.0f + R.next() * 26.0f, bright = (R.next() - 0.5f) * 16.0f;
+    const float wear = R.next(), tint = (R.next() - 0.5f) * 4.0f;
+    const float skirt = 1.0f + (R.next() - 0.5f) * 0.12f;      /* (a skirt a shade lighter or darker) */
+    const float rubX = (R.next() - 0.5f) * capr, rubY = (R.next() - 0.5f) * capr;   /* (a rubbed spot on the cap) */
+    return pixels(S, S, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
+        float d = std::hypot(dx, dy), th = std::atan2(dy, dx);
+        float sd = std::hypot(dx - r * 0.14f, dy - r * 0.24f);
+        float sh = std::pow(clamp01(1.0f - (sd - r * 0.9f) / (r * 0.42f)), 2.0f) * 0.8f;
+        float facing = clampf(-(dx * LX + dy * LY) / r, -1, 1);
+        float notch = 0.5f + 0.5f * std::cos(th * ribs + ribPhase);
+        float base = (24.0f + 20.0f * facing) * skirt;
+        float rib = d > capr * 1.08f ? base * (0.5f + 0.75f * std::pow(notch, 2.0f)) + std::pow(notch, 8.0f) * 34.0f * clamp01(facing + 0.45f) : base * 0.5f;
+        float ring = std::exp(-std::pow((d - capr * 1.12f) / (r * 0.05f), 2.0f)) * 22.0f * clamp01(facing + 0.3f);
+        float rimL = std::exp(-std::pow((d - r * 0.97f) / (r * 0.035f), 2.0f)) * 30.0f * clamp01(facing);
+        float col = rib + ring + rimL;
+        cr = col; cg = col; cb = col * 1.04f;
+        if (d < capr) {
+            float brush = std::sin(th * 170.0f + brushPh) * 2.6f + std::sin(d * 1.7f) * 1.6f;
+            float conc = clampf((dx * LX + dy * LY) / capr, -1, 1);
+            float sx = dx + LX * capr * 0.35f, sy = dy + LY * capr * 0.35f;
+            float spec = std::exp(-(sx * sx + sy * sy) / std::pow(capr * 0.5f, 2.0f)) * specAmt;
+            float wedge = std::pow(std::abs(std::cos(th - std::atan2(LY, LX))), 9.0f) * 30.0f;   /* spun metal's bright wedges */
+            float rub = wear > 0.6f ? std::exp(-(std::pow(dx - rubX, 2.0f) + std::pow(dy - rubY, 2.0f)) / std::pow(capr * 0.35f, 2.0f)) * -9.0f : 0.0f;
+            float cv = 152.0f + 46.0f * conc + brush + spec * 0.7f + wedge * 1.4f + bright + rub;
+            float edge = clamp01((d - capr * 0.88f) / (capr * 0.12f));
+            cv *= 1.0f - 0.4f * edge;
+            cr = cv + tint; cg = cv * 1.005f; cb = cv * 1.02f - tint;
+        }
+        float cov = clamp01((r + 0.7f - d) / 1.4f);
+        cr *= cov; cg *= cov; cb *= cov;
+        a = juce::jmax(sh * (1.0f - cov), cov);
+        if (a > 0.0f) { cr /= a; cg /= a; cb /= a; }
+    });
+}
+
+/* a fader cap: black plastic, a white line across it, a little worn at the front edge; its shadow below */
+Image faderCapPx(float u, juce::uint32 seed)
+{
+    Rng2 R(seed);
+    const float hw = 12.0f * u, hh = 7.0f * u, rr = 2.0f * u;
+    const float bright = (R.next() - 0.5f) * 8.0f, wear = R.next() * 0.6f;
+    const int W = (int)std::ceil(32.0f * u), H = (int)std::ceil(30.0f * u);
+    return pixels(W, H, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
+        auto sdf = [&](float x, float y) {
+            float qx = std::abs(x) - (hw - rr), qy = std::abs(y) - (hh - rr);
+            return std::hypot(juce::jmax(qx, 0.0f), juce::jmax(qy, 0.0f)) + juce::jmin(juce::jmax(qx, qy), 0.0f) - rr;
+        };
+        float s = sdf(dx, dy), ss = sdf(dx - 0.8f * u, dy - 3.0f * u);
+        float sh = std::pow(clamp01(1.0f - ss / (4.0f * u)), 2.0f) * 0.85f;
+        float t = (dy + hh) / (2.0f * hh);                          /* 0 top .. 1 bottom */
+        float v = 58.0f - 44.0f * t + bright;                       /* lit from above */
+        v += std::exp(-std::pow((dy + hh * 0.75f) / (hh * 0.22f), 2.0f)) * 26.0f;   /* the top's sheen */
+        v += std::exp(-std::pow(dx / (hw * 0.9f), 2.0f)) * 6.0f;
+        float edge = clamp01(-s / (0.9f * u));
+        v = v * (0.55f + 0.45f * edge) + (1.0f - edge) * 30.0f * clamp01(-(dy + hh * 0.6f) / hh + 0.5f);
+        float line = std::exp(-std::pow(dy / (0.55f * u), 2.0f)) * (std::abs(dx) < hw - 1.6f * u ? 1.0f : 0.0f);
+        float lw = 205.0f - wear * 40.0f * clamp01(std::abs(dx) / hw);
+        v = v * (1.0f - line) + lw * line;
+        cr = v; cg = v; cb = v * 1.03f;
+        float cov = clamp01(0.5f - s);
+        cr *= cov; cg *= cov; cb *= cov;
+        a = juce::jmax(sh * (1.0f - cov), cov);
+        if (a > 0.0f) { cr /= a; cg /= a; cb /= a; }
+    });
+}
+
+/* a rubber button cap in its colour, dark when off, lit (a light behind the rubber) when on; slightly domed */
+Image buttonPx(float w, float h, float rad, Colour col, bool lit, juce::uint32 seed)
+{
+    Rng2 R(seed);
+    const float age = 0.88f + 0.14f * R.next();
+    const float hw = w * 0.5f, hh = h * 0.5f, rr = juce::jmin(rad, hh);
+    const int W = (int)std::ceil(w * 1.5f), H = (int)std::ceil(h + w * 0.5f);
+    const float cR = col.getFloatRed() * 255.0f, cG = col.getFloatGreen() * 255.0f, cB = col.getFloatBlue() * 255.0f;
+    return pixels(W, H, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
+        auto sdf = [&](float x, float y) {
+            float qx = std::abs(x) - (hw - rr), qy = std::abs(y) - (hh - rr);
+            return std::hypot(juce::jmax(qx, 0.0f), juce::jmax(qy, 0.0f)) + juce::jmin(juce::jmax(qx, qy), 0.0f) - rr;
+        };
+        float s = sdf(dx, dy), ss = sdf(dx - h * 0.08f, dy - h * 0.16f);
+        float sh = std::pow(clamp01(1.0f - ss / (h * 0.2f)), 2.0f) * 0.75f;
+        float glow = lit ? std::exp(-std::pow(juce::jmax(0.0f, s) / (h * 0.32f), 2.0f)) * 0.55f : 0.0f;
+        float shade = 1.0f + 0.2f * clampf(-(dx * LX * 0.5f + dy * LY) / hh, -1, 1);
+        float edge = clamp01(-s / (h * 0.16f));
+        float k = lit ? 1.0f : 0.3f * age;
+        float m = shade * (0.68f + 0.32f * edge) * k;
+        cr = cR * m; cg = cG * m; cb = cB * m;
+        if (lit) {
+            float hot = std::exp(-(dx * dx / (hw * hw * 0.5f) + dy * dy / (hh * hh * 0.6f))) * 95.0f;   /* the light's hot middle */
+            cr += hot; cg += hot; cb += hot;
+        } else {
+            float gr = 34.0f * shade * (0.7f + 0.3f * edge) * age;   /* (rubber: some grey in the dark colour) */
+            cr = cr * 0.75f + gr; cg = cg * 0.75f + gr; cb = cb * 0.75f + gr;
+        }
+        float top = std::exp(-std::pow((dy + hh * 0.72f) / (hh * 0.2f), 2.0f)) * (lit ? 40.0f : 22.0f) * edge;   /* the dome's sheen */
+        cr += top; cg += top; cb += top;
+        float cov = clamp01(0.5f - s);
+        float under = lit ? glow : sh;                             /* round a lit cap its light, else its shadow */
+        float ua = under * (1.0f - cov);
+        a = cov + ua;
+        if (a > 0.0f) {
+            float ur = lit ? cR : 0.0f, ug = lit ? cG : 0.0f, ub = lit ? cB : 0.0f;
+            cr = (cr * cov + ur * ua) / a; cg = (cg * cov + ug * ua) / a; cb = (cb * cov + ub * ua) / a;
+        }
+    });
 }
 
 /* knobs and the fader cap: drawn finer than the panel (a section zoomed shows them up to ~8 times their size) */

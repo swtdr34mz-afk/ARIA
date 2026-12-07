@@ -129,8 +129,9 @@ public:
 class Display : public juce::Component
 {
 public:
-    explicit Display(Panel &p) : panel(p) {}
+    explicit Display(Panel &p) : panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
     void paint(juce::Graphics &) override;
+    void mouseDown(const juce::MouseEvent &) override;   /* every sound in a menu, by category */
 private:
     Panel &panel;
 };
@@ -199,6 +200,14 @@ private:
     Scope scope{ *this };
     juce::Image tag, face, sideL, sideR;
     void paintKnob(juce::Graphics &, Knob &);
+    /* the panel's life: the lamp's reflection, dust, lint and a few smudges, only where no part sits */
+    struct Speck { juce::Rectangle<float> r; float a; };
+    std::vector<Speck> specks;
+    std::vector<std::pair<juce::Path, float>> lint;
+    std::vector<juce::Rectangle<float>> smudges;
+    bool grimeMade = false;
+    void makeGrime();
+    void paintGrime(juce::Graphics &);
     void paintFader(juce::Graphics &, Fader &);
     std::vector<StepKey *> steps;
     int shownStep = -2;
