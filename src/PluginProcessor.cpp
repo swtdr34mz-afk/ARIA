@@ -77,6 +77,7 @@ void AriaProcessor::setupRemote()
     for (auto [p, label] : {std::pair{(int)TP_L1_RATE, "LFO 1 Rate"}, {(int)TP_L1_AMT, "LFO 1 Amt"}, {(int)TP_L2_RATE, "LFO 2 Rate"}, {(int)TP_L2_AMT, "LFO 2 Amt"},
                             {(int)TP_DETUNE, "Detune"}, {(int)TP_GLIDE, "Glide"}, {(int)TP_VCA_SPREAD, "Spread"}})
         remote.addParam(a(p), label, "VOICE");
+    remote.addParam(paramId(GP_VCM), "VCM", "VOICE");
     for (auto [p, label] : {std::pair{(int)GP_DL_MIX, "Delay Mix"}, {(int)GP_DL_FB, "Feedback"}, {(int)GP_DL_CHAR, "Character"}, {(int)GP_OUT_VOL, "Volume"}})
         remote.addParam(paramId(p), label, "PERFORM");
     remote.addParam(paramId(GP_ARP_ON), "Arp", "PERFORM", K::toggle);

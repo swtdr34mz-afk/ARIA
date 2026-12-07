@@ -27,7 +27,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 NAME = "ARIA"
 ENGINE = {"dsp/aria.c": "aria.cpp", "dsp/params.c": "params.cpp", "dsp/presets.c": "presets.cpp",
-          "dsp/aria.h": "aria.h", "dsp/presets.h": "presets.h"}
+          "dsp/aria.h": "aria.h", "dsp/presets.h": "presets.h",
+          "dsp/swtd_vcm.h": "swtd_vcm.h"}
 
 
 def run(argv, **kw):

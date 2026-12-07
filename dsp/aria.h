@@ -57,6 +57,7 @@ enum {
     GP_TEMPO,                                                          /* the tempo without a host (60..200 BPM) */
     GP_LS_SPLIT, GP_LS_POINT, GP_LS_SCALE_L, GP_LS_SCALE_R, GP_LS_KEY, GP_LS_FOLLOW, GP_LS_HOLD, GP_LS_BALANCE,   /* LOW SPLIT */
     GP_HOLD,                                                           /* HOLD: notes stay after the keys let go */
+    GP_VCM,                                                            /* VCM: each voice card its own small character (0: off) */
     ARIA_NPARAM
 };
 

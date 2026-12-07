@@ -153,6 +153,7 @@ const aria_param_t ARIA_GPARAMS[ARIA_NPARAM - GP_FIRST] = {
     [GP_LS_HOLD - GP_FIRST] = S("LOW HOLD", 0),
     [GP_LS_BALANCE - GP_FIRST] = B("LOW SPLIT BALANCE", 0.5f),
     [GP_HOLD - GP_FIRST] = S("HOLD", 0),
+    [GP_VCM - GP_FIRST] = K("VCM", 0),
     [GP_ARP_STEP1 + 0 - GP_FIRST] = S("ARP STEP 1", 1), [GP_ARP_STEP1 + 1 - GP_FIRST] = S("ARP STEP 2", 1),
     [GP_ARP_STEP1 + 2 - GP_FIRST] = S("ARP STEP 3", 1), [GP_ARP_STEP1 + 3 - GP_FIRST] = S("ARP STEP 4", 1),
     [GP_ARP_STEP1 + 4 - GP_FIRST] = S("ARP STEP 5", 1), [GP_ARP_STEP1 + 5 - GP_FIRST] = S("ARP STEP 6", 1),
@@ -210,5 +211,5 @@ const char *const ARIA_GSHORT[ARIA_NPARAM - GP_FIRST] = {
     [GP_ARP_STEP1 + 15 - GP_FIRST] = "Step 16", [GP_TEMPO - GP_FIRST] = "Tempo",
     [GP_LS_SPLIT - GP_FIRST] = "Low Split", [GP_LS_POINT - GP_FIRST] = "LS Point", [GP_LS_SCALE_L - GP_FIRST] = "LS Scale L",
     [GP_LS_SCALE_R - GP_FIRST] = "LS Scale R", [GP_LS_KEY - GP_FIRST] = "LS Key", [GP_LS_FOLLOW - GP_FIRST] = "LS Follow",
-    [GP_LS_HOLD - GP_FIRST] = "Low Hold", [GP_LS_BALANCE - GP_FIRST] = "LS Balance", [GP_HOLD - GP_FIRST] = "Hold",
+    [GP_LS_HOLD - GP_FIRST] = "Low Hold", [GP_LS_BALANCE - GP_FIRST] = "LS Balance", [GP_HOLD - GP_FIRST] = "Hold", [GP_VCM - GP_FIRST] = "VCM",
 };
