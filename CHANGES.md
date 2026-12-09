@@ -7,7 +7,9 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [minor] HW LINK: ARIA's knobs turn a real Moog Muse live over MIDI (timbre A: have TIMBRE A selected on the Muse). Program menu (click the display) → HW LINK: pick the MIDI output and channel, CONNECT, then FOLLOW (every knob you turn) or SEND ALL (the whole sound). Mod oscillator, oscillators, FM, mixer, both filters, both envelopes, the LFOs, voice, delay, arp on/octaves, hold.
+
+## 1.9.0
+- HW LINK: ARIA's knobs turn a real Moog Muse live over MIDI (timbre A: have TIMBRE A selected on the Muse). Program menu (click the display) → HW LINK: pick the MIDI output and channel, CONNECT, then FOLLOW (every knob you turn) or SEND ALL (the whole sound). Mod oscillator, oscillators, FM, mixer, both filters, both envelopes, the LFOs, voice, delay, arp on/octaves, hold.
 
 ## 1.8.1
 - MPE: switch it on in the program menu (click the display) - each note its own pitch bend (48 semitones), pressure and slide (CC 74 opens or closes that note's filters); saved with the project
