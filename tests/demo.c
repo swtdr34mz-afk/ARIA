@@ -529,5 +529,36 @@ int main(void)
     }
     #undef NOTE
 
+    /* MPE: a note's own bend and slide move that note only; another channel leaves it alone; MPE off: bend for all */
+    {
+        const int n = SR / 2;
+        float *l1 = malloc(sizeof(float) * n), *r1 = malloc(sizeof(float) * n), *l2 = malloc(sizeof(float) * n), *r2 = malloc(sizeof(float) * n);
+        double other = 0, own = 0, slide = 0, off = 0;
+        for (int t = 0; t < 4; t++) {
+            for (int pass = 0; pass < 2; pass++) {
+                aria_t *w = aria_new(SR);
+                aria_mpe(w, t < 3);
+                aria_note_on_ch(w, 60, 60, 0.8f, 3);
+                if (pass) {
+                    if (t == 0) { aria_bend_ch(w, 0.5f, 2); aria_slide(w, 2, 1.0f); }
+                    if (t == 1) aria_bend_ch(w, 0.5f, 3);
+                    if (t == 2) aria_slide(w, 3, 1.0f);
+                    if (t == 3) aria_bend_ch(w, 0.5f, 2);
+                }
+                aria_render(w, pass ? l2 : l1, pass ? r2 : r1, n);
+                aria_free(w);
+            }
+            double d = 0;
+            for (int i = 0; i < n; i++) d += fabs((double)l1[i] - l2[i]);
+            if (t == 0) other = d; else if (t == 1) own = d; else if (t == 2) slide = d; else off = d;
+        }
+        printf("  MPE: other channel %.6f, own bend %.2f, own slide %.2f, MPE off %.2f\n", other, own, slide, off);
+        CHECK(other < 1e-6, "MPE: another channel leaves the note alone");
+        CHECK(own > 1.0, "MPE: the note's own bend moves it");
+        CHECK(slide > 1.0, "MPE: the note's own slide moves its filters");
+        CHECK(off > 1.0, "MPE off: a bend moves every note");
+        free(l1); free(r1); free(l2); free(r2);
+    }
+
     return fails != 0;
 }

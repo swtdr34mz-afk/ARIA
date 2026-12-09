@@ -68,6 +68,8 @@ typedef struct {
     uint32_t seed;
     /* this chunk's */
     float inc1, inc2, incm, k1, k2, cut1, cut2, c_pw, c_amp, c_pan, c_fm;
+    int ch;                              /* MPE: its channel; its own bend, pressure and slide (around 0) */
+    float mbend, mpress, mslide;
 } voice_t;
 
 typedef struct {                         /* a timbre's LFOs and its mono note stack */
@@ -110,6 +112,8 @@ struct aria {
     uint32_t age, seed;
     int sustain;
     float bend, mw, press, bpm;
+    int mpe, note_ch;                    /* MPE on; the channel of the note being started */
+    float ch_bend[17], ch_press[17], ch_slide[17];   /* MPE: each channel's last (slide: around 0) */
     /* the chord memory */
     int8_t chord[8]; int chord_n;
     int8_t map[8][128][8]; uint8_t map_n[8][128];
@@ -475,6 +479,13 @@ static void voice_start(aria_t *a, voice_t *v, int t, int key, int note, float v
     v->active = 1; v->gate = 1; v->held = 0;
     v->key = key; v->timbre = t; v->uni = uni;
     if (retrig || fresh) { v->vel = vel; v->gain = a->note_gain; }   /* (legato keeps the first note's: no jump) */
+    {   /* MPE: a note on its own channel starts with that channel's bend, pressure and slide */
+        const int c = a->note_ch, own = a->mpe && c >= 2 && c <= 16;
+        v->ch = c;
+        v->mbend = own ? a->ch_bend[c] : 0.0f;
+        v->mpress = own ? a->ch_press[c] : 0.0f;
+        v->mslide = own ? a->ch_slide[c] : 0.0f;
+    }
     v->age = ++a->age;
     v->target = (float)note;
     if (fresh || P[TP_GLIDE] < 0.001f || v->note < 0) v->pitch = (float)note;
@@ -938,6 +949,39 @@ void aria_sustain(aria_t *a, int on)
     }
 }
 void aria_bend(aria_t *a, float v) { a->bend = clampf(v, -1, 1); }
+void aria_mpe(aria_t *a, int on) { a->mpe = on ? 1 : 0; }
+void aria_note_on_ch(aria_t *a, int id, int note, float vel, int ch)
+{
+    a->note_ch = ch >= 0 && ch <= 16 ? ch : 0;
+    aria_note_on(a, id, note, vel);
+    a->note_ch = 0;                      /* (what the arp starts later is nobody's channel) */
+}
+void aria_bend_ch(aria_t *a, float v, int ch)
+{
+    v = clampf(v, -1, 1);
+    if (a->mpe && ch >= 2 && ch <= 16) {
+        a->ch_bend[ch] = v;
+        for (int k = 0; k < ARIA_VOICES; k++) if (a->v[k].active && a->v[k].ch == ch) a->v[k].mbend = v;
+        return;
+    }
+    a->bend = v;
+}
+void aria_pressure_ch(aria_t *a, float v, int ch)
+{
+    v = clampf(v, 0, 1);
+    if (a->mpe && ch >= 2 && ch <= 16) {
+        a->ch_press[ch] = v;
+        for (int k = 0; k < ARIA_VOICES; k++) if (a->v[k].active && a->v[k].ch == ch) a->v[k].mpress = v;
+        return;
+    }
+    a->press = v;
+}
+void aria_slide(aria_t *a, int ch, float v)
+{
+    if (!(a->mpe && ch >= 2 && ch <= 16)) return;   /* (CC 74 means nothing here outside MPE) */
+    a->ch_slide[ch] = clampf(v, 0, 1) - 0.5f;
+    for (int k = 0; k < ARIA_VOICES; k++) if (a->v[k].active && a->v[k].ch == ch) a->v[k].mslide = a->ch_slide[ch];
+}
 void aria_modwheel(aria_t *a, float v) { a->mw = clampf(v, 0, 1); }
 void aria_pressure(aria_t *a, float v) { a->press = clampf(v, 0, 1); }
 void aria_tempo(aria_t *a, float bpm) { if (bpm > 10) a->bpm = bpm; }
@@ -1018,7 +1062,8 @@ static void voice_control(aria_t *a, voice_t *v)
     }
     float vib = tb->pl * (P[TP_PL_AMT] * P[TP_PL_AMT] * 2.0f + a->mw * 0.4f);
     float det = P[TP_DETUNE];
-    float base = v->pitch + a->bend * P[TP_BEND] * 12.0f + m_pitch + vib + v->uni * det * 0.35f;
+    const int own = a->mpe && v->ch >= 2;
+    float base = v->pitch + a->bend * P[TP_BEND] * 12.0f + m_pitch + vib + v->uni * det * 0.35f + (own ? v->mbend * 48.0f : 0.0f);
     /* drift: a slow random walk each oscillator, as a discrete VCO wanders */
     v->dr1 = v->dr1 * 0.9985f + rndf(&v->seed) * 0.004f;
     v->dr2 = v->dr2 * 0.9985f + rndf(&v->seed) * 0.004f;
@@ -1041,7 +1086,8 @@ static void voice_control(aria_t *a, voice_t *v)
     if (a->p[TP(t, TP_F_LINK)] > 0.5f) c1 = c2 + (c1 - 0.5f);
     float fe = v->fe.lvl * (a->p[TP(t, TP_FE_VEL)] > 0.5f ? (0.3f + 0.7f * v->vel) : 1.0f);
     float kb = (v->pitch - 60.0f) / 12.0f;
-    float common = v->dtc * det * 0.15f + a->press * 1.5f;
+    /* (MPE: a note's own pressure in place of the shared one, its slide opening or closing its filters) */
+    float common = v->dtc * det * 0.15f + (own ? v->mpress : a->press) * 1.5f + (own ? v->mslide * 6.0f : 0.0f);
     v->cut1 = c1 * 10.0f + (P[TP_F1_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F1_KB)]] + m_f1 + common + vc[0].cutoff;
     v->cut2 = c2 * 10.0f + (P[TP_F2_ENV] - 0.5f) * 2.0f * 9.0f * fe + kb * KB_AMT[(int)a->p[TP(t, TP_F2_KB)]] + m_f2 + common + vc[0].cutoff2;
     v->k1 = clampf(P[TP_F1_RES] + vc[0].reso, 0, 1) * 1.4f;               /* (self-oscillates from about 0.72) */

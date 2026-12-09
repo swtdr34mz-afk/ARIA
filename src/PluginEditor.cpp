@@ -346,10 +346,13 @@ void Display::mouseDown(const juce::MouseEvent &)
         for (int i = ARIA_NPRESETS; i < P.programCount(); i++) { sub.addItem(i + 1, P.getProgramName(i), true, i == cur); has = has || i == cur; }
         menu.addSubMenu("USER", sub, true, nullptr, has);
     }
+    menu.addSeparator();
+    menu.addItem(100000, "MPE (each note its own bend, pressure, slide)", true, P.mpeOn.load());
     juce::Component::SafePointer<Display> self(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMinimumWidth(getWidth()),
                        [self](int r) {
                            if (r <= 0 || self == nullptr) return;
+                           if (r == 100000) { self->panel.proc.mpeOn = !self->panel.proc.mpeOn.load(); return; }
                            self->panel.proc.setCurrentProgram(r - 1);
                            self->panel.lastTouched = -1;
                            self->repaint();
