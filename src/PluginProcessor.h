@@ -9,6 +9,8 @@
 #include "aria.h"
 #include "presets.h"
 #include "SwtdRemote.h"
+#include "HwLink.h"
+#include "HwLinkTable.h"
 
 class AriaProcessor : public juce::AudioProcessor
 {
@@ -67,6 +69,8 @@ public:
     juce::AudioProcessorValueTreeState apvts;
     static juce::String paramId(int i) { return "p" + juce::String(i); }
     juce::RangedAudioParameter *param(int i) const { return params[(size_t)i]; }
+    /* HW LINK: the knobs turn a real Muse (src/HwLink.h) */
+    hw::HwLink hwLink{hw::DEVICE, "ARIA", hw::table(), [this](int p) { auto *q = param(p); return q->convertFrom0to1(q->getValue()); }};
 
     /* from the editor (the audio thread picks them up) */
     std::atomic<int> learnRequest{0};         /* LEARN pressed */

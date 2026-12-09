@@ -348,11 +348,17 @@ void Display::mouseDown(const juce::MouseEvent &)
     }
     menu.addSeparator();
     menu.addItem(100000, "MPE (each note its own bend, pressure, slide)", true, P.mpeOn.load());
+    menu.addItem(900001, "HW LINK: your Muse ...", true, P.hwLink.following());
     juce::Component::SafePointer<Display> self(this);
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withMinimumWidth(getWidth()),
                        [self](int r) {
                            if (r <= 0 || self == nullptr) return;
                            if (r == 100000) { self->panel.proc.mpeOn = !self->panel.proc.mpeOn.load(); return; }
+                           if (r == 900001) {
+                               juce::CallOutBox::launchAsynchronously(self->panel.proc.hwLink.makePanel(),
+                                                                      self->getScreenBounds(), nullptr);
+                               return;
+                           }
                            self->panel.proc.setCurrentProgram(r - 1);
                            self->panel.lastTouched = -1;
                            self->repaint();
