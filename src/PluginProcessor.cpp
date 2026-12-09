@@ -122,15 +122,18 @@ void AriaProcessor::sendParams(bool all)
 /* ------------------------------------------------------------------------------------ MIDI --- */
 void AriaProcessor::handleMidi(const juce::MidiMessage &m)
 {
-    if (m.isNoteOn()) aria_note_on(engine, m.getNoteNumber(), m.getNoteNumber(), m.getFloatVelocity());
+    const int ch = m.getChannel();
+    aria_mpe(engine, mpeOn.load() ? 1 : 0);
+    if (m.isNoteOn()) aria_note_on_ch(engine, m.getNoteNumber(), m.getNoteNumber(), m.getFloatVelocity(), ch);
     else if (m.isNoteOff()) aria_note_off(engine, m.getNoteNumber());
-    else if (m.isPitchWheel()) aria_bend(engine, (float)(m.getPitchWheelValue() - 8192) / 8192.0f);
-    else if (m.isChannelPressure()) aria_pressure(engine, (float)m.getChannelPressureValue() / 127.0f);
+    else if (m.isPitchWheel()) aria_bend_ch(engine, (float)(m.getPitchWheelValue() - 8192) / 8192.0f, ch);
+    else if (m.isChannelPressure()) aria_pressure_ch(engine, (float)m.getChannelPressureValue() / 127.0f, ch);
     else if (m.isAftertouch()) aria_pressure(engine, (float)m.getAfterTouchValue() / 127.0f);
     else if (m.isController()) {
         int cc = m.getControllerNumber(), v = m.getControllerValue();
         if (cc == 1) aria_modwheel(engine, (float)v / 127.0f);
         else if (cc == 64) aria_sustain(engine, v >= 64);
+        else if (cc == 74) aria_slide(engine, ch, (float)v / 127.0f);   /* (MPE slide; nothing outside MPE) */
         else if (cc == 120) aria_panic(engine);
         else if (cc == 123) aria_all_off(engine);
     } else if (m.isAllNotesOff()) aria_all_off(engine);
@@ -282,6 +285,7 @@ void AriaProcessor::getStateInformation(juce::MemoryBlock &dest)
     xml->setAttribute("program", program);
     xml->setAttribute("editTimbre", editTimbre.load());
     xml->setAttribute("uiScale", (double)uiScale.load());
+    xml->setAttribute("mpe", mpeOn.load() ? 1 : 0);
     {
         const juce::ScopedLock sl(chordLock);
         std::vector<uint8_t> blob((size_t)aria_chord_state_size());
@@ -298,6 +302,7 @@ void AriaProcessor::setStateInformation(const void *data, int size)
     program = juce::jlimit(0, programCount() - 1, xml->getIntAttribute("program", 0));
     editTimbre.store(juce::jlimit(0, 1, xml->getIntAttribute("editTimbre", 0)));
     uiScale.store((float)juce::jlimit(0.5, 1.5, xml->getDoubleAttribute("uiScale", 0.8)));
+    mpeOn.store(xml->getIntAttribute("mpe", 0) != 0);
     juce::MemoryOutputStream blob;
     if (juce::Base64::convertFromBase64(blob, xml->getStringAttribute("chords"))) {
         const juce::ScopedLock sl(chordLock);

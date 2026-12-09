@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPE: switch it on in the program menu (click the display) - each note its own pitch bend (48 semitones), pressure and slide (CC 74 opens or closes that note's filters); saved with the project
 
 ## 1.8.0
 - New: VCM (VOICES section, also on the phone): every voice gets its own small, fixed character - its oscillators a few cents off, its filters a little brighter or darker, its envelopes a shade quicker or slower - like a real instrument built from voice cards. 0 = off, so existing sounds stay as they are.

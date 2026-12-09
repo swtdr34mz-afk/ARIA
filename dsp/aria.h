@@ -106,6 +106,13 @@ void aria_note_on(aria_t *a, int id, int note, float vel);
 void aria_note_off(aria_t *a, int id);
 void aria_sustain(aria_t *a, int on);
 void aria_bend(aria_t *a, float v);              /* -1..1 */
+/* MPE: with it on, channels 2..16 are the notes' own - a note's bend (48 semitones), pressure and slide (CC 74: its
+   filters) come on its channel; channel 1 stays for everything */
+void aria_mpe(aria_t *a, int on);
+void aria_note_on_ch(aria_t *a, int id, int note, float vel, int ch);   /* ch: 1..16 (0: none) */
+void aria_bend_ch(aria_t *a, float v, int ch);
+void aria_pressure_ch(aria_t *a, float v, int ch);
+void aria_slide(aria_t *a, int ch, float v);
 void aria_modwheel(aria_t *a, float v);          /* 0..1: more vibrato (the PITCH LFO) and LFO 1 */
 void aria_pressure(aria_t *a, float v);          /* 0..1: aftertouch, opens the filters a little */
 void aria_tempo(aria_t *a, float bpm);
