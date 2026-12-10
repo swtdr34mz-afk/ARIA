@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- [major] New name: CRUISE (formerly ARIA) – your projects and presets keep working; the installer removes the old ARIA files on the Mac (on Windows, delete ARIA.vst3 yourself or let P0RT4L do it)
+- New look closer to the original: matte black panel with printed section frames, oiled teak cheeks, white fader caps on ladder scales, everything lit in cyan, screens behind glass
 
 ## 1.9.0
 - HW LINK: ARIA's knobs turn a real Moog Muse live over MIDI (timbre A: have TIMBRE A selected on the Muse). Program menu (click the display) → HW LINK: pick the MIDI output and channel, CONNECT, then FOLLOW (every knob you turn) or SEND ALL (the whole sound). Mod oscillator, oscillators, FM, mixer, both filters, both envelopes, the LFOs, voice, delay, arp on/octaves, hold.

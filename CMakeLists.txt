@@ -1,4 +1,4 @@
-# ARIA — the plugin (VST3, AU on the Mac) and the standalone app, with JUCE 8.
+# CRUISE (formerly ARIA) — the plugin (VST3, AU on the Mac) and the standalone app, with JUCE 8.
 #   cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release
 # JUCE comes from GitHub (or -DARIA_JUCE_DIR=/path/to/JUCE).
 cmake_minimum_required(VERSION 3.22)
@@ -16,7 +16,7 @@ endif()
 # the version: the release's own number (VERSION), also the one the DAW shows in the plugin's info
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PLUGIN_VERSION LIMIT_COUNT 1)
 string(STRIP "${PLUGIN_VERSION}" PLUGIN_VERSION)
-project(ARIA VERSION ${PLUGIN_VERSION} LANGUAGES C CXX)
+project(CRUISE VERSION ${PLUGIN_VERSION} LANGUAGES C CXX)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -47,7 +47,7 @@ else()
 endif()
 
 juce_add_plugin(Aria
-    PRODUCT_NAME "ARIA"
+    PRODUCT_NAME "CRUISE"
     COMPANY_NAME "swtdr34mz"
     BUNDLE_ID "com.swtdr34mz.aria"
     LV2URI "https://github.com/swtdr34mz-afk/ARIA"

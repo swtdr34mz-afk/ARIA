@@ -26,7 +26,7 @@ public:
     juce::AudioProcessorEditor *createEditor() override;
     bool hasEditor() const override { return true; }
 
-    const juce::String getName() const override { return "ARIA"; }
+    const juce::String getName() const override { return "CRUISE"; }
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
@@ -46,7 +46,7 @@ public:
     void getStateInformation(juce::MemoryBlock &destData) override;
     void setStateInformation(const void *data, int sizeInBytes) override;
 
-    /* the user's own sounds (SAVE): files in Documents/ARIA/Presets, after the factory ones */
+    /* the user's own sounds (SAVE): files in Documents/ARIA/Presets (the old name kept: the presets saved so far stay), after the factory ones */
     struct UserPreset { juce::String name; std::vector<float> v; };
     std::vector<UserPreset> userPresets;
     static juce::File presetFolder();
@@ -70,7 +70,7 @@ public:
     static juce::String paramId(int i) { return "p" + juce::String(i); }
     juce::RangedAudioParameter *param(int i) const { return params[(size_t)i]; }
     /* HW LINK: the knobs turn a real Muse (src/HwLink.h) */
-    hw::HwLink hwLink{hw::DEVICE, "ARIA", hw::table(), [this](int p) { auto *q = param(p); return q->convertFrom0to1(q->getValue()); }};
+    hw::HwLink hwLink{hw::DEVICE, "CRUISE", hw::table(), [this](int p) { auto *q = param(p); return q->convertFrom0to1(q->getValue()); }};
 
     /* from the editor (the audio thread picks them up) */
     std::atomic<int> learnRequest{0};         /* LEARN pressed */
@@ -106,7 +106,7 @@ private:
 
 public:
     /* the phone remote (swtd-remote/): the main controls from a phone on the Wi-Fi */
-    swtd::remote::Remote remote{"ARIA", juce::Colour(0xffff5b2e), this};
+    swtd::remote::Remote remote{"CRUISE", juce::Colour(0xff35e6ff), this};
 
 private:
     void setupRemote();

@@ -23,6 +23,7 @@ version="${3:-}"
 [ -n "$version" ] || [ ! -f "$root/CMakeLists.txt" ] || version=$(sed -n 's/^project([A-Za-z0-9_]* VERSION \([0-9.]*\).*/\1/p' "$root/CMakeLists.txt" | head -1)
 [ -n "$version" ] || { echo "no version found" >&2; exit 1; }
 
+old_names="${OLD_NAMES:-}"   # the plugin's former names, space-separated (e.g. OLD_NAMES=ARIA)
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/pkgs" "$work/resources"
@@ -50,6 +51,11 @@ component() {
 [ -n "\$2" ] && [ -d "\$2/$name" ] && rm -rf "\$2/$name"
 # (VST3) a copy right in VST3, from before VST3/SWTDR34MZ: the DAW would see it twice
 [ -n "\$2" ] && [ "\$(basename "\$2")" = SWTDR34MZ ] && [ -d "\$(dirname "\$2")/$name" ] && rm -rf "\$(dirname "\$2")/$name"
+# the plugin's former names (OLD_NAMES): their bundles go, or the DAW would list the same plugin twice
+for o in $old_names; do
+    [ -n "\$2" ] && [ -d "\$2/\$o.${name##*.}" ] && rm -rf "\$2/\$o.${name##*.}"
+    [ -n "\$2" ] && [ -d "\$(dirname "\$2")/\$o.${name##*.}" ] && rm -rf "\$(dirname "\$2")/\$o.${name##*.}"
+done
 exit 0
 EOF
     # a new AU shows up in the hosts without a restart of the Mac

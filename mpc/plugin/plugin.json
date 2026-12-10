@@ -1,5 +1,5 @@
 {
-  "name": "ARIA",
+  "name": "CRUISE",
   "manufacturer": "swtdr34mz",
   "version": "1.3.2",
   "format": "vst2",
@@ -10,8 +10,8 @@
   "category": "Synth",
   "file32": "VST/aria-arm32.so",
   "file64": "VST/aria-arm64.so",
-  "description": "ARIA: an 8-voice, bi-timbral analogue-modelling polysynth. Two oscillators with a continuous wave mix, FM and sync, a per-voice mod oscillator, a saturating mixer, two transistor-ladder filters in series, stereo or parallel, looping envelopes, a chord memory with a chord on every key, an arpeggiator with a 16-step pattern on the MPC's grid, and a diffusion delay. The same engine as the ARIA VST3.",
+  "description": "CRUISE: an 8-voice, bi-timbral analogue-modelling polysynth. Two oscillators with a continuous wave mix, FM and sync, a per-voice mod oscillator, a saturating mixer, two transistor-ladder filters in series, stereo or parallel, looping envelopes, a chord memory with a chord on every key, an arpeggiator with a 16-step pattern on the MPC's grid, and a diffusion delay. The same engine as the ARIA VST3.",
   "author": "swtdr34mz",
-  "url": "https://github.com/swtdr34mz-afk/ARIA",
+  "url": "https://github.com/swtdr34mz-afk/CRUISE",
   "license": "MPL-2.0"
 }

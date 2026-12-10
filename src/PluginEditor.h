@@ -126,11 +126,14 @@ public:
     int step;
 };
 
+void paintGlass(juce::Graphics &g, juce::Rectangle<float> r);   /* the screens' glass: a soft reflection over them */
+
 class Display : public juce::Component
 {
 public:
     explicit Display(Panel &p) : panel(p) { setMouseCursor(juce::MouseCursor::PointingHandCursor); }
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &g) override { paintGlass(g, getLocalBounds().toFloat()); }
     void mouseDown(const juce::MouseEvent &) override;   /* every sound in a menu, by category */
 private:
     Panel &panel;
@@ -142,6 +145,7 @@ class ChordScreen : public juce::Component
 public:
     explicit ChordScreen(Panel &p) : panel(p) {}
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &g) override { paintGlass(g, getLocalBounds().toFloat()); }
 private:
     Panel &panel;
 };
@@ -152,6 +156,7 @@ class Scope : public juce::Component
 public:
     explicit Scope(Panel &p) : panel(p) {}
     void paint(juce::Graphics &) override;
+    void paintOverChildren(juce::Graphics &g) override { paintGlass(g, getLocalBounds().toFloat()); }
 private:
     Panel &panel;
 };
@@ -179,7 +184,7 @@ public:
     swtd::ParamWatch watch;  /* (controller and automation moves show in the display too) */
     AriaProcessor &proc;
     std::unique_ptr<juce::Component> phone;  /* PHONE: the phone remote */
-    juce::Colour accent{ 0xffff5b2e };
+    juce::Colour accent{ 0xff35e6ff };   /* (the glow colour: the logo's dot, CHORD MEMORY, the key map) */
     int lastTouched = -1;
     juce::uint32 touchedAt = 0;
     int learning = 0;
