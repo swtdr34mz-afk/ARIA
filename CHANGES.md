@@ -7,6 +7,8 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+
+## 2.0.1
 - MPC: the pages in the new look – matte panel, printed frames, white fader caps, everything lit in cyan
 
 ## 2.0.0
