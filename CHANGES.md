@@ -7,6 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
+- MPC: the pages in the new look – matte panel, printed frames, white fader caps, everything lit in cyan
 
 ## 2.0.0
 - New name: CRUISE (formerly ARIA) – your projects and presets keep working; the installer removes the old ARIA files on the Mac (on Windows, delete ARIA.vst3 yourself or let P0RT4L do it)
