@@ -13,6 +13,7 @@ constexpr float SCALE = 2.0f;            /* the images' pixels per panel unit */
 
 juce::Image panel(int w, int h);         /* the face: black anodised, brushed, lit from above */
 juce::Image sidePlate(int w, int h, bool right);
+juce::Image woodPlate(int w, int h, bool right);   /* the walnut cheeks */
 juce::Image knob(float diameter);        /* the knob without its pointer: shadow, knurled skirt, cap */
 juce::Image faderCap();
 void releaseCaches();                    /* (the last editor closed) */

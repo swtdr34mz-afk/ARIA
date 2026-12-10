@@ -20,6 +20,7 @@ struct Rng {
 };
 
 inline juce::uint8 clamp8(float v) { return (juce::uint8)juce::jlimit(0, 255, (int)std::lround(v)); }
+inline float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
 
 /* a brushed metal field: v(x, y) = base + streaks along the brushing + grain; dir 0 horizontal, 1 vertical */
 void brushed(Image &img, std::function<float(float, float)> base, float streak, float grain, int dir, juce::uint32 seed)
@@ -48,15 +49,26 @@ namespace aria_art {
 
 Image panel(int w, int h)
 {
+    /* a matte black powder coat with a fine grain (as on the instrument: no brushing), the room's lamp only a soft
+     * brightening toward the upper left, a little darker toward the edges */
     Image img(Image::RGB, (int)(w * SCALE), (int)(h * SCALE), false);
-    brushed(img, [](float x, float y) {
-        float v = 36.0f - 12.0f * y;                                        /* lit from above */
-        float dx = (x - 0.38f) / 0.55f, dy = y / 0.42f;
-        v += 7.0f * std::exp(-(dx * dx + dy * dy));                         /* the light's pool */
-        float ex = std::min(x, 1.0f - x) * 14.0f, ey = std::min(y, 1.0f - y) * 9.0f;
-        v *= 0.82f + 0.18f * std::min(1.0f, std::min(ex, ey));              /* darker to the edges */
-        return v;
-    }, 0.55f, 0.9f, 0, 0xA51Au);
+    {
+        Image::BitmapData bd(img, Image::BitmapData::writeOnly);
+        juce::uint32 rs = 0xA51Au;
+        for (int py = 0; py < img.getHeight(); py++)
+            for (int px = 0; px < img.getWidth(); px++) {
+                float x = (float)px / (float)img.getWidth(), y = (float)py / (float)img.getHeight();
+                float v = 33.0f - 6.0f * y;
+                float dx = (x - 0.3f) / 0.6f, dy = (y - 0.1f) / 0.5f;
+                v += 6.0f * std::exp(-(dx * dx + dy * dy));
+                float ex = std::min(x, 1.0f - x) * 14.0f, ey = std::min(y, 1.0f - y) * 9.0f;
+                v *= 0.85f + 0.15f * std::min(1.0f, std::min(ex, ey));
+                rs = rs * 1664525u + 1013904223u;
+                float grain = ((float)((rs >> 9) & 1023u) / 1023.0f - 0.5f) * 5.0f;   /* the coat's fine grain */
+                float g2 = v + grain;
+                bd.setPixelColour(px, py, Colour(clamp8(g2), clamp8(g2 + 0.3f), clamp8(g2 + 1.0f)));
+            }
+    }
     juce::Graphics g(img);
     g.addTransform(juce::AffineTransform::scale(SCALE));
     g.setColour(Colour(0x40ffffff)); g.drawHorizontalLine(0, 0, (float)w);          /* the face's front edge */
@@ -79,6 +91,54 @@ Image sidePlate(int w, int h, bool right)
     g.setColour(Colour(0xcc000000)); g.drawLine(in, 0, in, (float)h, 1.0f);
     g.setColour(Colour(0x30ffffff)); g.drawLine(out, 0, out, (float)h, 1.0f);
     g.setColour(Colour(0x50ffffff)); g.drawHorizontalLine(0, 0, (float)w);
+    return img;
+}
+
+/* a wooden cheek (teak, oiled), as on the instrument this one follows: the grain running down the board (wavy, here and there a
+ * darker figure), open pores, an oiled satin finish that takes the lamp only near the top; the inner edge a dark
+ * seam against the panel, the outer edge rounded and a shade lighter */
+Image woodPlate(int w, int h, bool right)
+{
+    const int IW = (int)(w * SCALE), IH = (int)(h * SCALE);
+    Image img(Image::RGB, IW, IH, false);
+    Image::BitmapData bd(img, Image::BitmapData::writeOnly);
+    auto hsh = [right](int x, int y) {
+        juce::uint32 n = (juce::uint32)x * 374761393u + (juce::uint32)y * 668265263u + (right ? 0x9E37u : 0x51EDu);
+        n = (n ^ (n >> 13)) * 1274126177u;
+        return (float)((n ^ (n >> 16)) & 0xffffu) / 65535.0f;
+    };
+    auto vn = [&](float x, float y) {
+        int xi = (int)std::floor(x), yi = (int)std::floor(y);
+        float fx = x - (float)xi, fy = y - (float)yi;
+        fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+        float a = hsh(xi, yi), b = hsh(xi + 1, yi), c = hsh(xi, yi + 1), d = hsh(xi + 1, yi + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    };
+    for (int py = 0; py < IH; py++)
+        for (int px = 0; px < IW; px++) {
+            float x = (float)px / SCALE, y = (float)py / SCALE;
+            float t = right ? (float)w - x : x;                              /* 0 at the outside */
+            /* the grain: bands down the board, bent by a slow wander and a finer one */
+            float warp = 3.2f * vn(x * 0.05f, y * 0.006f) + 0.8f * vn(x * 0.3f, y * 0.04f);
+            float band = std::sin((x + warp * 6.0f) * 1.15f);
+            float fine = vn(x * 2.2f, y * 0.12f);
+            float figure = std::pow(clamp01(vn(x * 0.12f, y * 0.01f + 7.0f) * 1.6f - 0.55f), 2.0f);
+            float tone = 0.62f + 0.16f * band + 0.14f * (fine - 0.5f) - 0.28f * figure;
+            float pore = hsh(px / 2, py / 5) > 0.985f ? 0.55f : 1.0f;
+            float r = 196.0f * tone * pore, gg = 104.0f * tone * pore, b = 48.0f * tone * pore;   /* (oiled teak, as on the original) */
+            /* oiled satin: a soft lamp sheen near the top of the left cheek */
+            float sheen = (right ? 0.35f : 1.0f) * std::exp(-std::pow((y - 150.0f) / 170.0f, 2.0f)) * 22.0f * (0.6f + 0.4f * vn(x * 0.2f, y * 0.02f));
+            r += sheen; gg += sheen * 0.85f; b += sheen * 0.7f;
+            /* the edges: the outside rounded off (lighter, then dark at the very edge), the inside a seam */
+            float out = clamp01(1.0f - t / 4.0f);
+            r += 18.0f * out * (1.0f - out) * 4.0f; gg += 12.0f * out * (1.0f - out) * 4.0f; b += 8.0f * out * (1.0f - out) * 4.0f;
+            if (t < 0.8f) { r *= 0.45f; gg *= 0.45f; b *= 0.45f; }
+            float inner = (float)w - t;
+            if (inner < 1.2f) { r *= 0.25f; gg *= 0.25f; b *= 0.25f; }
+            else if (inner < 3.0f) { float k = 0.55f + 0.45f * (inner - 1.2f) / 1.8f; r *= k; gg *= k; b *= k; }
+            auto *p = (juce::PixelRGB *)bd.getPixelPointer(px, py);
+            p->setARGB(255, clamp8(r), clamp8(gg), clamp8(b));
+        }
     return img;
 }
 
@@ -121,7 +181,6 @@ float density(juce::Graphics &g)
 /* ------------------------------------------------------------------------- the parts, pixel by pixel --- */
 namespace {
 constexpr float LX = -0.55f, LY = -0.83f;    /* the lamp: up left */
-inline float clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
 inline float clampf(float v, float a, float b) { return v < a ? a : v > b ? b : v; }
 struct Rng2 {
     juce::uint32 s;
@@ -193,27 +252,37 @@ Image knobPx(float r, bool big, juce::uint32 seed)
 /* a fader cap: black plastic, a white line across it, a little worn at the front edge; its shadow below */
 Image faderCapPx(float u, juce::uint32 seed)
 {
+    /* the original's cap: a white plastic cylinder, a little tapered, leaning toward you - its round top face dished,
+     * a dark ring in it; lit from the upper left, its shadow down and right; each a shade differently aged */
     Rng2 R(seed);
-    const float hw = 12.0f * u, hh = 7.0f * u, rr = 2.0f * u;
-    const float bright = (R.next() - 0.5f) * 8.0f, wear = R.next() * 0.6f;
-    const int W = (int)std::ceil(32.0f * u), H = (int)std::ceil(30.0f * u);
+    const float hw = 8.5f * u, hh = 12.0f * u;
+    const float age = (R.next() - 0.5f) * 10.0f, dirt = 0.4f + 0.6f * R.next();
+    const int W = (int)std::ceil(30.0f * u), H = (int)std::ceil(36.0f * u);
     return pixels(W, H, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
-        auto sdf = [&](float x, float y) {
-            float qx = std::abs(x) - (hw - rr), qy = std::abs(y) - (hh - rr);
-            return std::hypot(juce::jmax(qx, 0.0f), juce::jmax(qy, 0.0f)) + juce::jmin(juce::jmax(qx, qy), 0.0f) - rr;
+        auto body = [&](float x, float y) {          /* the cap's outline: a rounded column, narrower toward the top */
+            float t = clampf((y + hh) / (2.0f * hh), 0.0f, 1.0f);
+            float w = hw * (0.86f + 0.14f * t);
+            float qx = std::abs(x) - (w - 3.0f * u), qy = std::abs(y) - (hh - 3.0f * u);
+            return std::hypot(juce::jmax(qx, 0.0f), juce::jmax(qy, 0.0f)) + juce::jmin(juce::jmax(qx, qy), 0.0f) - 3.0f * u;
         };
-        float s = sdf(dx, dy), ss = sdf(dx - 0.8f * u, dy - 3.0f * u);
-        float sh = std::pow(clamp01(1.0f - ss / (4.0f * u)), 2.0f) * 0.85f;
-        float t = (dy + hh) / (2.0f * hh);                          /* 0 top .. 1 bottom */
-        float v = 58.0f - 44.0f * t + bright;                       /* lit from above */
-        v += std::exp(-std::pow((dy + hh * 0.75f) / (hh * 0.22f), 2.0f)) * 26.0f;   /* the top's sheen */
-        v += std::exp(-std::pow(dx / (hw * 0.9f), 2.0f)) * 6.0f;
-        float edge = clamp01(-s / (0.9f * u));
-        v = v * (0.55f + 0.45f * edge) + (1.0f - edge) * 30.0f * clamp01(-(dy + hh * 0.6f) / hh + 0.5f);
-        float line = std::exp(-std::pow(dy / (0.55f * u), 2.0f)) * (std::abs(dx) < hw - 1.6f * u ? 1.0f : 0.0f);
-        float lw = 205.0f - wear * 40.0f * clamp01(std::abs(dx) / hw);
-        v = v * (1.0f - line) + lw * line;
-        cr = v; cg = v; cb = v * 1.03f;
+        float s = body(dx, dy), ss = body(dx - 1.6f * u, dy - 3.2f * u);
+        float sh = std::pow(clamp01(1.0f - ss / (4.5f * u)), 2.0f) * 0.8f;
+        /* the side: a cylinder lit from the left */
+        float nx = clampf(dx / hw, -1.0f, 1.0f);
+        float v = 222.0f + age - 46.0f * nx * nx - 18.0f * clamp01(nx) + 10.0f * std::exp(-std::pow((nx + 0.45f) / 0.18f, 2.0f));
+        /* the top face: an ellipse in the upper part, dished, with a dark ring and a darker centre */
+        float fy = (dy + hh * 0.42f) / (hh * 0.5f), fx = dx / (hw * 0.82f);
+        float fr = std::sqrt(fx * fx + fy * fy);
+        if (fr < 1.0f) {
+            v = 214.0f + age - 20.0f * fr;
+            float ring = std::exp(-std::pow((fr - 0.55f) / 0.09f, 2.0f));
+            v = v * (1.0f - 0.55f * ring) + 60.0f * ring;
+            if (fr < 0.42f) v = 70.0f + 30.0f * fr + 6.0f * std::sin(fr * 40.0f);
+            v -= 14.0f * dirt * clamp01((fr - 0.8f) / 0.2f);     /* (grime round the rim) */
+        }
+        float edge = clamp01(-s / (1.1f * u));
+        v = v * (0.7f + 0.3f * edge);
+        cr = v; cg = v * 0.995f; cb = v * 0.985f;
         float cov = clamp01(0.5f - s);
         cr *= cov; cg *= cov; cb *= cov;
         a = juce::jmax(sh * (1.0f - cov), cov);
@@ -227,7 +296,7 @@ Image buttonPx(float w, float h, float rad, Colour col, bool lit, juce::uint32 s
     Rng2 R(seed);
     const float age = 0.88f + 0.14f * R.next();
     const float hw = w * 0.5f, hh = h * 0.5f, rr = juce::jmin(rad, hh);
-    const int W = (int)std::ceil(w * 1.5f), H = (int)std::ceil(h + w * 0.5f);
+    const int W = (int)std::ceil(w + h * 2.2f), H = (int)std::ceil(h * 3.2f);   /* (room for the glow to fade out round) */
     const float cR = col.getFloatRed() * 255.0f, cG = col.getFloatGreen() * 255.0f, cB = col.getFloatBlue() * 255.0f;
     return pixels(W, H, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
         auto sdf = [&](float x, float y) {
@@ -236,18 +305,21 @@ Image buttonPx(float w, float h, float rad, Colour col, bool lit, juce::uint32 s
         };
         float s = sdf(dx, dy), ss = sdf(dx - h * 0.08f, dy - h * 0.16f);
         float sh = std::pow(clamp01(1.0f - ss / (h * 0.2f)), 2.0f) * 0.75f;
-        float glow = lit ? std::exp(-std::pow(juce::jmax(0.0f, s) / (h * 0.32f), 2.0f)) * 0.55f : 0.0f;
+        float glow = lit ? std::exp(-std::pow(juce::jmax(0.0f, s) / (h * 0.14f), 2.0f)) * 0.6f : 0.0f;   /* (fades out inside the key's own room: no box) */
         float shade = 1.0f + 0.2f * clampf(-(dx * LX * 0.5f + dy * LY) / hh, -1, 1);
         float edge = clamp01(-s / (h * 0.16f));
-        float k = lit ? 1.0f : 0.3f * age;
+        float k = lit ? 1.0f : 0.0f;                 /* (unlit: plain dark rubber - the light lives under it) */
         float m = shade * (0.68f + 0.32f * edge) * k;
         cr = cR * m; cg = cG * m; cb = cB * m;
         if (lit) {
-            float hot = std::exp(-(dx * dx / (hw * hw * 0.5f) + dy * dy / (hh * hh * 0.6f))) * 95.0f;   /* the light's hot middle */
+            /* lit from inside: the middle nearly white, deeper toward the rim */
+            float c = std::exp(-(dx * dx / (hw * hw * 0.55f) + dy * dy / (hh * hh * 0.7f)));
+            cr *= 0.55f + 0.45f * c; cg *= 0.55f + 0.45f * c; cb *= 0.55f + 0.45f * c;
+            float hot = c * c * 120.0f;
             cr += hot; cg += hot; cb += hot;
         } else {
-            float gr = 34.0f * shade * (0.7f + 0.3f * edge) * age;   /* (rubber: some grey in the dark colour) */
-            cr = cr * 0.75f + gr; cg = cg * 0.75f + gr; cb = cb * 0.75f + gr;
+            float gr = 40.0f * shade * (0.7f + 0.3f * edge) * age;   /* (rubber: a dark grey, each a little worn) */
+            cr = gr; cg = gr * 1.01f; cb = gr * 1.04f;
         }
         float top = std::exp(-std::pow((dy + hh * 0.72f) / (hh * 0.2f), 2.0f)) * (lit ? 40.0f : 22.0f) * edge;   /* the dome's sheen */
         cr += top; cg += top; cb += top;
