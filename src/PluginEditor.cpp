@@ -611,17 +611,17 @@ void Panel::build()
       button(m, B::SWITCH, TP_AE_LOOP, true, "LOOP"); button(m, B::SWITCH, TP_AE_VEL, true, "VEL"); }
 
     x = X0;
-    { auto &m = add("LFO 1", x, ROW2, 124, H2); x += 124;
-      knob(m, TP_L1_RATE, true, "RATE"); knob(m, TP_L1_AMT, true, "AMT");
+    { auto &m = add("LFO 1", x, ROW2, 140, H2); x += 140;
+      knob(m, TP_L1_RATE, true, "RATE"); knob(m, TP_L1_AMT, true, "AMT")->newRow = true;
       button(m, B::CYCLE, TP_L1_WAVE, true, ""); button(m, B::CYCLE, TP_L1_DEST, true, ">"); }
-    { auto &m = add("LFO 2", x, ROW2, 124, H2); x += 124;
-      knob(m, TP_L2_RATE, true, "RATE"); knob(m, TP_L2_AMT, true, "AMT");
+    { auto &m = add("LFO 2", x, ROW2, 140, H2); x += 140;
+      knob(m, TP_L2_RATE, true, "RATE"); knob(m, TP_L2_AMT, true, "AMT")->newRow = true;
       button(m, B::CYCLE, TP_L2_WAVE, true, ""); button(m, B::CYCLE, TP_L2_DEST, true, ">"); }
     { auto &m = add("PITCH LFO", x, ROW2, 130, H2); x += 130;
       knob(m, TP_PL_RATE, true, "RATE"); knob(m, TP_PL_SHAPE, true, "SHAPE"); knob(m, TP_PL_AMT, true, "AMT"); }
     { auto &m = add("PERFORM", x, ROW2, 116, H2); x += 116;
       knob(m, TP_GLIDE, true, "GLIDE"); knob(m, TP_BEND, true, "BEND"); }
-    { auto &m = add("ARPEGGIATOR", x, ROW2, 198, H2); x += 198;
+    { auto &m = add("ARPEGGIATOR", x, ROW2, 190, H2); x += 190;
       knob(m, GP_ARP_GATE, false, "GATE"); knob(m, GP_ARP_SWING, false, "SWING"); knob(m, GP_TEMPO, false, "TEMPO");
       button(m, B::SWITCH, GP_ARP_ON, false, "ON"); button(m, B::SWITCH, GP_ARP_LATCH, false, "LATCH");
       button(m, B::CYCLE, GP_ARP_DIV, false, ""); button(m, B::CYCLE, GP_ARP_MODE, false, "");
@@ -637,7 +637,7 @@ void Panel::build()
           b->label = juce::String(i + 1);
           b->small = true;
       } }
-    { auto &m = add("VOICES", x, ROW2, 242, H2); x += 242;
+    { auto &m = add("VOICES", x, ROW2, 218, H2); x += 218;
       knob(m, TP_DETUNE, true, "DETUNE"); knob(m, GP_VC_SPLIT, false, "SPLIT"); knob(m, GP_VCM, false, "VCM");
       button(m, B::ACTION, 0, false, "EDIT A")->onPress = [this] { proc.editTimbre.store(0); repaint(); };
       m.buttons.back()->lit = [this] { return proc.editTimbre.load() == 0; };
@@ -657,6 +657,13 @@ void Panel::build()
     { auto &m = add("OUTPUT", x, ROW2, 120, H2);
       knob(m, GP_OUT_VOL, false, "VOLUME", true); knob(m, GP_OUT_LOWCUT, false, "LOW CUT"); }
     for (auto &m : modules) layoutModule(m);
+    for (auto &m : modules)
+        if (m.title == "PITCH LFO" && m.knobs.size() == 3) {   /* RATE and SHAPE apart at the top, AMOUNT large below */
+            m.knobs[0]->setBounds(m.x + 12, m.y + 32, 50, 68);
+            m.knobs[1]->setBounds(m.x + m.w - 62, m.y + 32, 50, 68);
+            m.knobs[2]->big = true;
+            m.knobs[2]->setBounds(m.x + (m.w - 70) / 2, m.y + 122, 70, 84);
+        }
     /* the bottom band: LOW SPLIT, PLAY (HOLD), the ARP PATTERN's 16 steps, PRESET (the display and its keys) */
     {
         const int Y = BAND_Y, HB = BAND_H;
@@ -670,24 +677,28 @@ void Panel::build()
           auto *leds = new LedList(*this, GP_LS_SPLIT, false);
           leds->role = m.col;
           controls.emplace_back(leds); addAndMakeVisible(leds);
-          int ky = Y + 60, x = m.x + 16;
+          /* SPLIT and its LEDs on the left; POINT and BALANCE large on the right, LOW HOLD under them */
+          pt->big = bl->big = true;
+          int ky = Y + 56, x = m.x + 24;
           sp->setBounds(x, ky, 50, 68); x += 58;
-          leds->setBounds(x - 4, ky + 2, 78, 4 * LedList::LINE + 4); x += 86;
-          pt->setBounds(x, ky, 50, 68); x += 62;
-          bl->setBounds(x, ky, 50, 68); x += 66;
-          hd->setBounds(x, ky + 10, 58, 38); }
+          leds->setBounds(x - 4, ky + 2, 78, 4 * LedList::LINE + 4);
+          const int rc = m.x + m.w - 96;               /* (the right pair's centre) */
+          pt->setBounds(rc - 76, Y + 26, 70, 84);
+          bl->setBounds(rc + 6, Y + 26, 70, 84);
+          hd->setBounds(rc - 29, Y + 120, 58, 38); }
         { auto &m = add("PLAY", bx, Y, 140, HB); bx += 140;
           button(m, B::SWITCH, GP_HOLD, false, "HOLD");
           auto *off = button(m, B::ACTION, 0, false, "ALL OFF");
           off->onPress = [this] { proc.panicRequest.store(1); };
           off->role = C_GLOW;
-          m.buttons[0]->setBounds(m.x + 22, Y + 70, 44, 38);    /* (level with LOW HOLD, centred) */
-          off->setBounds(m.x + 74, Y + 70, 44, 38); }
+          m.buttons[0]->setBounds(m.x + (m.w - 58) / 2, Y + 44, 58, 38);   /* (one over the other, centred) */
+          off->setBounds(m.x + (m.w - 58) / 2, Y + 104, 58, 38); }
         int px = bx;
         { auto &m = add("ARP PATTERN", bx, Y, 820, HB); bx += 820; (void)m; }
         {   /* the steps in four groups, LENGTH before them and ALL ON after */
             const int kw = 36, gap = 3, group = 10, total = 16 * kw + 15 * gap + 3 * group;
-            int x0 = px + (820 - total) / 2, y0 = Y + 40;
+            const int side = 70, sgap = 14, row = side + sgap + total + sgap + side;   /* LENGTH | steps | ALL ON, centred as one */
+            int x0 = px + (820 - row) / 2 + side + sgap, y0 = Y + 22 + (HB - 22 - 62) / 2;
             for (int i = 0; i < 16; i++) {
                 auto *k = new StepKey(*this, i);
                 controls.emplace_back(k); addAndMakeVisible(k); steps.push_back(k);
@@ -696,14 +707,14 @@ void Panel::build()
             auto *len = new Button(*this, Button::CYCLE, GP_ARP_LEN, false, "LENGTH");
             len->role = C_GLOW;
             controls.emplace_back(len); addAndMakeVisible(len);
-            len->setBounds(x0 - 84, y0 + 14, 76, 38);
+            len->setBounds(x0 - sgap - side, y0 + 14, side, 38);
             auto *all = new Button(*this, Button::ACTION, 0, false, "ALL ON");
             all->role = C_GLOW;
             all->onPress = [this] {
                 for (int i = 0; i < 16; i++) { auto *p = proc.param(GP_ARP_STEP1 + i); p->beginChangeGesture(); p->setValueNotifyingHost(1.0f); p->endChangeGesture(); }
             };
             controls.emplace_back(all); addAndMakeVisible(all);
-            all->setBounds(x0 + total + 12, y0 + 14, 60, 38);
+            all->setBounds(x0 + total + sgap, y0 + 14, side, 38);
         }
         { auto &m = add("PRESET", bx, Y, 360, HB);
           addAndMakeVisible(display);
@@ -735,11 +746,11 @@ void Panel::build()
                   lastTouched = -1;
               };
           }
-          int bxx = m.x + 12;                    /* the keys under the display */
-          for (auto *b : m.buttons) {
-              int w = b->kind == Button::CYCLE ? 86 : 58;
-              b->setBounds(bxx, Y + 96, w, 38);
-              bxx += w + 8;
+          /* the keys under the display, evenly: SAVE's cap starts where the screen starts, NEXT's ends where it ends */
+          const float l = (float)(m.x + 12) + 17.0f, r = (float)(m.x + m.w - 12) - 17.0f;
+          for (size_t i = 0; i < m.buttons.size(); i++) {
+              float c = l + (r - l) * (float)i / (float)(m.buttons.size() - 1);
+              m.buttons[i]->setBounds((int)std::lround(c) - 40, Y + 104, 80, 38);
           } }
     }
     for (auto &m : modules) {
@@ -773,7 +784,22 @@ void Panel::layoutModule(Module &m)
     auto fw = [](Fader *) { return 32; };
     auto fh = [](Fader *) { return 134; };
     if (!m.faders.empty()) y = flow(m.faders, fw, fh, 2, 8, y) + 2;
-    if (!m.knobs.empty()) y = flow(m.knobs, kw, kh, 4, 6, y);
+    if (!m.knobs.empty()) {
+        /* (without faders: the knob rows spread evenly over the room above the buttons - no empty band between) */
+        int top = y, end = flow(m.knobs, kw, kh, 4, 6, y);
+        if (m.faders.empty()) {
+            int rows = 0; { int rowW = 0; bool first = true; for (auto *k : m.knobs) { if (first || rowW + kw(k) + 4 > inner || k->newRow) { rows++; rowW = 0; } rowW += kw(k) + 4; first = false; } }
+            int bRows = 0; { int rowW = 0; bool any = false; for (auto *b : m.buttons) if (!b->small) { if (!any || rowW + (b->kind == Button::CYCLE ? 58 : 42) > inner) { bRows++; rowW = 0; } rowW += (b->kind == Button::CYCLE ? 58 : 42) + 4; any = true; } }
+            int dots = 0; for (auto *b : m.buttons) dots += b->small ? 1 : 0;
+            int bottom = m.y + m.h - 6 - bRows * 42 - (dots ? 36 : 0) - (m.buttons.empty() ? 0 : 8);
+            int slack = bottom - end;
+            if (slack > 8 && rows > 0) {
+                int add = slack / (rows + 1);
+                end = flow(m.knobs, kw, kh, 4, 6 + add, top + add);
+            }
+        }
+        y = end;
+    }
     /* buttons: count the rows first, then lay them from the bottom */
     auto bw = [](Button *b) { return b->small ? 20 : (b->kind == Button::CYCLE ? 58 : 42); };
     auto bh = [](Button *b) { return b->small ? 20 : 38; };
@@ -1134,8 +1160,8 @@ void AriaEditor::animate()
     }
 }
 
-/* the "?": right beside the PHONE button, the same place in every plugin */
-void AriaEditor::placeHelp() { help.placeBesidePhone({1640.0f, 30.0f, 100.0f, 26.0f}, (float)Panel::W, (float)Panel::H); }
+/* the "?": at the bottom, beside the maker's tag */
+void AriaEditor::placeHelp() { help.place(1598.0f / (float)Panel::W, 872.0f / (float)Panel::H, 20.0f / (float)Panel::W); }   /* (bottom right, beside the maker's tag) */
 
 void AriaEditor::resized()
 {
