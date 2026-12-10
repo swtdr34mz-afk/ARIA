@@ -2,6 +2,8 @@
  * Copyright (C) 2026 swtdr34mz (ARIA) */
 #include "PluginProcessor.h"
 #include "PanelDialog.h"
+#include "SwtdWelcome.h"
+#include "WindowSize.h"
 #include "PluginEditor.h"
 #include <cmath>
 
@@ -57,9 +59,10 @@ AriaProcessor::AriaProcessor()
     }
     engine = aria_new(44100.0f);
     aria_factory_keymaps(engine);
+    keepLegacyBank();
     loadUserPresets();
     setupRemote();
-    setCurrentProgram(1);                    /* a new instance starts with WARM STRINGS, not INIT (a saved state replaces it) */
+    setCurrentProgram(0);                    /* a new instance starts from the INIT PATCH (a saved state replaces it) */
 }
 
 /* the phone remote: timbre A's filters, envelopes and voice, the delay, ARP / LATCH / CHORD, ALL OFF and the presets
@@ -236,11 +239,39 @@ juce::File AriaProcessor::presetFolder()
     return pdlg::docsOrAppData().getChildFile("ARIA").getChildFile("Presets");
 }
 
+/* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had CRUISE (ARIA) before keeps the old
+ * bank, written once as their own presets into Presets/Legacy (new players start without it). Their own presets are
+ * never touched. */
+void AriaProcessor::keepLegacyBank()
+{
+    bool usedBefore = winsize::file("ARIA").existsAsFile() || pdlg::docsOrAppData().getChildFile("ARIA").isDirectory();
+    if (!welcome::firstRun("CRUISE", usedBefore))
+        return;
+    auto folder = presetFolder().getChildFile("Legacy");
+    if (!folder.createDirectory())
+        return;
+    float v[ARIA_NPARAM];
+    for (int k = 0; k < ARIA_NLEGACY; k++) {
+        aria_legacy_values(k, v);
+        juce::XmlElement xml("ARIAPRESET");
+        xml.setAttribute("name", juce::String(ARIA_LEGACY[k].name));
+        xml.setAttribute("version", 1);
+        for (int i = 0; i < ARIA_NPARAM; i++)
+            xml.setAttribute("p" + juce::String(i), (double)v[i]);
+        auto f = folder.getChildFile(juce::String(k + 1).paddedLeft('0', 3) + " " + juce::File::createLegalFileName(ARIA_LEGACY[k].name) + ".aria");
+        if (!f.existsAsFile())
+            xml.writeTo(f);
+    }
+}
+
 void AriaProcessor::loadUserPresets()
 {
     userPresets.clear();
     auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.aria");
     files.sort();
+    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.aria");
+    old.sort();
+    files.addArray(old);   /* (the old bank after the player's own) */
     float def[ARIA_NPARAM];
     aria_preset_values(0, def);
     for (auto &f : files)

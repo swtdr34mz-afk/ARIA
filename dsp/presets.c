@@ -964,7 +964,7 @@ static const aria_set_t S97[] = {   /* STARS IN MOTION */
     { TP(0, TP_VCA_LEVEL), 1.0f }, { -1, 0 }
 };
 
-const aria_preset_t ARIA_PRESETS[ARIA_NPRESETS] = {
+const aria_preset_t ARIA_LEGACY[ARIA_NLEGACY] = {
     { "INIT", "INIT", S00 },
     { "WARM STRINGS", "PAD", S01 },
     { "GLASS PAD", "PAD", S02 },
@@ -1064,6 +1064,20 @@ const aria_preset_t ARIA_PRESETS[ARIA_NPRESETS] = {
     { "ECHO SEQUENCE", "ARP", S96 },
     { "STARS IN MOTION", "ARP", S97 },
 };
+
+const aria_preset_t ARIA_PRESETS[ARIA_NPRESETS] = {
+    { "INIT PATCH", "INIT", S00 },
+    { "ORBITAL DAWN", "SIGNATURE", S49 },
+    { "POLY BRASS", "SIGNATURE", S26 },
+    { "OVERLOAD BASS", "SIGNATURE", S08 },
+};
+
+void aria_legacy_values(int i, float *out)
+{
+    for (int p = 0; p < ARIA_NPARAM; p++) out[p] = aria_param_info(p)->def;
+    if (i < 0 || i >= ARIA_NLEGACY) return;
+    for (const aria_set_t *s = ARIA_LEGACY[i].set; s->p >= 0; s++) out[s->p] = s->v;
+}
 
 void aria_preset_values(int i, float *out)
 {
