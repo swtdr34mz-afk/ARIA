@@ -73,7 +73,7 @@ jobs:
           cc -c -O2 ../dsp/params.c ../dsp/params_data.c && c++ -std=c++17 -Wall -o hwlink hwlink_test.cpp params.o params_data.o -lm && ./hwlink
       - uses: actions/upload-artifact@v4
         with:
-          name: ARIA-demo-sounds
+          name: CRUISE-demo-sounds
           path: tests/out/*.wav
 
   # ARIA for the MPC (mpc/): the SDK project made from the shared engine, built with Akai's MPC Plugin SDK (its Zig
@@ -103,19 +103,19 @@ jobs:
       - name: host test (the native build)
         run: |
           g++ -std=c++17 -O2 -Impc-sdk/framework mpc/test/mpc_host_test.cpp -ldl -o mpc_host_test
-          ./mpc_host_test "$(ls mpc/build/ARIA/build/native/*.so | head -1)"
+          ./mpc_host_test "$(ls mpc/build/CRUISE/build/native/*.so | head -1)"
       - name: package
         run: |
-          cd "mpc/build/ARIA/build"
-          file "swtdr34mz - VST - ARIA/VST/"*.so
-          cp "../README.md" "swtdr34mz - VST - ARIA/README.md"
-          zip -qr "$GITHUB_WORKSPACE/ARIA-MPC.zip" "swtdr34mz - VST - ARIA"
+          cd "mpc/build/CRUISE/build"
+          file "swtdr34mz - VST - CRUISE/VST/"*.so
+          cp "../README.md" "swtdr34mz - VST - CRUISE/README.md"
+          zip -qr "$GITHUB_WORKSPACE/CRUISE-MPC.zip" "swtdr34mz - VST - CRUISE"
       - uses: actions/upload-artifact@v4
         with:
-          name: ARIA-MPC
-          path: ARIA-MPC.zip
+          name: CRUISE-MPC
+          path: CRUISE-MPC.zip
       # the Open MPC catalog's own zips: its tools (pinned) turn the SDK folder into one zip per CPU
-      # (ARIA-<version>-mpc-armv7.zip / -mpc-aarch64.zip, with install.sh and mpc-plugin.json), checked with its
+      # (CRUISE-<version>-mpc-armv7.zip / -mpc-aarch64.zip, with install.sh and mpc-plugin.json), checked with its
       # catalog_check.py --catalog; the output and each zip's SHA-256 go in the job summary (for the catalog PR)
       - name: the Open MPC catalog's tools (pinned)
         run: |
@@ -126,24 +126,24 @@ jobs:
       - name: catalog zips (per CPU) and the SDK zip
         run: |
           v=$(python3 -c "import json; print(json.load(open('mpc/plugin/plugin.json'))['version'])")
-          python3 openmpc/tools/sdk_release.py "mpc/build/ARIA/build/swtdr34mz - VST - ARIA" --version "$v" \
-            --id aria --repo swtdr34mz-afk/ARIA --license MPL-2.0 -o dist
-          cp ARIA-MPC.zip "dist/ARIA-$v-mpc-sdk.zip"
+          python3 openmpc/tools/sdk_release.py "mpc/build/CRUISE/build/swtdr34mz - VST - CRUISE" --version "$v" \
+            --id aria --repo swtdr34mz-afk/CRUISE --license MPL-2.0 -o dist
+          cp CRUISE-MPC.zip "dist/CRUISE-$v-mpc-sdk.zip"
           {
             echo "## Open MPC catalog zips ($v)"
             for z in dist/*-mpc-armv7.zip dist/*-mpc-aarch64.zip; do
               echo; echo "### $(basename "$z")"; echo '```'
-              python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id aria --expect-repo swtdr34mz-afk/ARIA 2>&1
+              python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id aria --expect-repo swtdr34mz-afk/CRUISE 2>&1
               echo '```'
             done
             echo; echo "### SHA-256"; echo '```'; (cd dist && sha256sum *.zip); echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           for z in dist/*-mpc-armv7.zip dist/*-mpc-aarch64.zip; do
-            python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id aria --expect-repo swtdr34mz-afk/ARIA > /dev/null
+            python3 openmpc/tools/catalog_check.py "$z" --catalog --expect-id aria --expect-repo swtdr34mz-afk/CRUISE > /dev/null
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: ARIA-catalog
+          name: CRUISE-catalog
           path: dist/*.zip
       - uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')
@@ -183,7 +183,7 @@ jobs:
             try { Invoke-WebRequest -Uri https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip -OutFile pluginval.zip; Expand-Archive pluginval.zip -DestinationPath pluginval; break }
             catch { if ($i -eq 6) { throw }; Start-Sleep -Seconds 10 }
           }
-          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/Aria_artefacts/Release/VST3/ARIA.vst3"' -Wait -PassThru -NoNewWindow
+          $p = Start-Process -FilePath pluginval/pluginval.exe -ArgumentList '--strictness-level','8','--timeout-ms','600000','--output-dir','pluginval-log','--validate','"build/Aria_artefacts/Release/VST3/CRUISE.vst3"' -Wait -PassThru -NoNewWindow
           Get-ChildItem pluginval-log -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_.FullName | Select-Object -Last 60 }
           if ($p.ExitCode -ne 0) { throw "pluginval failed ($($p.ExitCode))" }
 
@@ -199,11 +199,11 @@ jobs:
         shell: pwsh
         run: |
           $a = "build/Aria_artefacts/Release"
-          $o = "ARIA-Windows"
+          $o = "CRUISE-Windows"
           New-Item -ItemType Directory -Force $o | Out-Null
-          Copy-Item -Recurse "$a/VST3/ARIA.vst3" $o/
+          Copy-Item -Recurse "$a/VST3/CRUISE.vst3" $o/
           Copy-Item README.md $o/
-          Compress-Archive -Path $o -DestinationPath ARIA-Windows.zip
+          Compress-Archive -Path $o -DestinationPath CRUISE-Windows.zip
 
       - name: auval (macOS)
         # the Audio Unit checked as Logic and Ableton check it (informative: a failure here does not stop the build)
@@ -212,7 +212,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p ~/Library/Audio/Plug-Ins/Components
-          cp -R "build/Aria_artefacts/Release/AU/ARIA.component" ~/Library/Audio/Plug-Ins/Components/
+          cp -R "build/Aria_artefacts/Release/AU/CRUISE.component" ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar || true
           auval -v aumu Aria Swtd
 
@@ -221,15 +221,15 @@ jobs:
         shell: bash
         run: |
           a="build/Aria_artefacts/Release"
-          o=ARIA-macOS
+          o=CRUISE-macOS
           mkdir -p $o
-          cp -R "$a/VST3/ARIA.vst3" "$a/AU/ARIA.component" "$a/Standalone/ARIA.app" $o/
+          cp -R "$a/VST3/CRUISE.vst3" "$a/AU/CRUISE.component" "$a/Standalone/CRUISE.app" $o/
           for b in $o/*.vst3 $o/*.component $o/*.app; do codesign --force --deep -s - "$b"; done
-          lipo -info "$o/ARIA.vst3/Contents/MacOS/ARIA"
+          lipo -info "$o/CRUISE.vst3/Contents/MacOS/CRUISE"
           cp README.md $o/
           ditto -c -k --sequesterRsrc --keepParent $o $o.zip
           # the installer: VST3, AU and app in their folders, no xattr step (packaging/macos/build_pkg.sh)
-          packaging/macos/build_pkg.sh "$o" "$o.pkg"
+          OLD_NAMES=ARIA packaging/macos/build_pkg.sh "$o" "$o.pkg"   # (the old ARIA bundles go)
 
       - name: pluginval (Linux)
         # the same check as on Windows, in a virtual screen. Up to three tries: pluginval's own VST3 host (stock JUCE 8
@@ -241,7 +241,7 @@ jobs:
           curl -fsSL --retry 6 --retry-all-errors --retry-delay 10 -o pluginval.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Linux.zip
           unzip -q pluginval.zip
           for i in 1 2 3; do
-            xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Aria_artefacts/Release/VST3/ARIA.vst3" && exit 0
+            xvfb-run -a ./pluginval --strictness-level 8 --timeout-ms 600000 --validate "build/Aria_artefacts/Release/VST3/CRUISE.vst3" && exit 0
             echo "::warning::pluginval try $i did not pass"
           done
           exit 1
@@ -251,9 +251,9 @@ jobs:
         shell: bash
         run: |
           a="build/Aria_artefacts/Release"
-          o=ARIA-Linux
+          o=CRUISE-Linux
           mkdir -p $o
-          cp -R "$a/VST3/ARIA.vst3" "$a/LV2/ARIA.lv2" "$a/Standalone/ARIA" $o/
+          cp -R "$a/VST3/CRUISE.vst3" "$a/LV2/CRUISE.lv2" "$a/Standalone/CRUISE" $o/
           cp README.md $o/
           tar czf $o.tar.gz $o
 
@@ -272,11 +272,11 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ARIA-${{ matrix.name }}
+          name: CRUISE-${{ matrix.name }}
           path: |
-            ARIA-*.zip
-            ARIA-*.tar.gz
-            ARIA-*.pkg
+            CRUISE-*.zip
+            CRUISE-*.tar.gz
+            CRUISE-*.pkg
 
       - name: release
         if: (startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'release' || github.event_name == 'push' || github.event_name == 'workflow_dispatch')) || inputs.release_tag != ''
@@ -284,9 +284,9 @@ jobs:
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           files: |
-            ARIA-*.zip
-            ARIA-*.tar.gz
-            ARIA-*.pkg
+            CRUISE-*.zip
+            CRUISE-*.tar.gz
+            CRUISE-*.pkg
 
   # a release whose Mac build never got a Mac (GitHub's Macs of that kind all busy): the Mac again, on the other kind
   mac-fallback:

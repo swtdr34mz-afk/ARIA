@@ -6,7 +6,7 @@
 The SDK builds a project of C++ files in one src/ folder. This makes that project from this repository, so the MPC
 plugin always has the same engine as the VST3 (nothing copied by hand):
 
-  1. mpc/build/ARIA/          the SDK project: plugin.json and README.md from mpc/plugin/; in src/ AriaMpc.cpp and the
+  1. mpc/build/CRUISE/          the SDK project: plugin.json and README.md from mpc/plugin/; in src/ AriaMpc.cpp and the
                               engine (dsp/aria.c, params.c, presets.c as .cpp: C that is C++ too, and their headers)
   2. params_data.cpp          the parameter tables, written out by mpc/gen/gen_params.c (built here as C with the
                               computer's own compiler: dsp/params_data.c uses C's designated initialisers)
@@ -15,7 +15,7 @@ plugin always has the same engine as the VST3 (nothing copied by hand):
 
     python3 mpc/build.py --sdk /path/to/mpc-plugin-builder-sdk [--target native|arm32|arm64|all] [--toolchain zig|gcc]
 
-The result: mpc/build/ARIA/build/swtdr34mz - VST - ARIA/ (copy it into "VST2 Plugins" on a drive of the MPC).
+The result: mpc/build/CRUISE/build/swtdr34mz - VST - CRUISE/ (copy it into "VST2 Plugins" on a drive of the MPC).
 """
 import argparse
 import os
@@ -25,7 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-NAME = "ARIA"
+NAME = "CRUISE"
 ENGINE = {"dsp/aria.c": "aria.cpp", "dsp/params.c": "params.cpp", "dsp/presets.c": "presets.cpp",
           "dsp/aria.h": "aria.h", "dsp/presets.h": "presets.h",
           "dsp/swtd_vcm.h": "swtd_vcm.h"}

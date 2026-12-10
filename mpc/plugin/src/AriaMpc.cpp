@@ -177,7 +177,7 @@ private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo i;
-        i.name = "ARIA";
+        i.name = "CRUISE";
         i.vendor = "swtdr34mz";
         i.uniqueId = MPC_FOURCC('A', 'r', 'i', 'a');
         i.version = 1000;

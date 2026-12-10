@@ -7,7 +7,7 @@ raises the version, renames "## Unreleased" to it, builds the downloads into the
 Discord post follow.
 
 ## Unreleased
-- [major] New name: CRUISE (formerly ARIA) – your projects and presets keep working
+- [major] New name: CRUISE (formerly ARIA) – your projects and presets keep working; the installer removes the old ARIA files on the Mac (on Windows, delete ARIA.vst3 yourself or let P0RT4L do it)
 - New look closer to the original: matte black panel with printed section frames, oiled teak cheeks, white fader caps on ladder scales, everything lit in cyan, screens behind glass
 
 ## 1.9.0

@@ -1,4 +1,6 @@
-# ARIA
+# CRUISE
+
+*CRUISE was called ARIA until December 2026 – same plugin, your projects and presets keep working.*
 
 An 8-voice, bi-timbral analogue-modelling polysynth by **swtdr34mz**: two oscillators with a continuous wave mix, a
 per-voice mod oscillator, two 4-pole ladder filters (series, stereo or parallel), a chord memory with a KEY mode and

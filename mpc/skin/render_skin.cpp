@@ -492,7 +492,7 @@ void drawBackground(juce::Graphics &g, const Layout &L, const juce::Image &tag)
     }
     /* the bottom strip: ARIA left, the maker's tag right */
     g.setColour(Colour(0xff7c7e82)); g.setFont(F.heading(10.0f));
-    g.drawText("ARIA", Rectangle<float>(14, H - 18, 120, 14), juce::Justification::centredLeft);
+    g.drawText("CRUISE", Rectangle<float>(14, H - 18, 120, 14), juce::Justification::centredLeft);
     if (tag.isValid()) {
         float th = 11.0f, tw = th * (float)tag.getWidth() / (float)tag.getHeight();
         g.setOpacity(0.92f);
