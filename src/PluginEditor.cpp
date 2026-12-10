@@ -696,25 +696,26 @@ void Panel::build()
         int px = bx;
         { auto &m = add("ARP PATTERN", bx, Y, 820, HB); bx += 820; (void)m; }
         {   /* the steps in four groups, LENGTH before them and ALL ON after */
-            const int kw = 36, gap = 3, group = 10, total = 16 * kw + 15 * gap + 3 * group;
-            const int side = 70, sgap = 14, row = side + sgap + total + sgap + side;   /* LENGTH | steps | ALL ON, centred as one */
-            int x0 = px + (820 - row) / 2 + side + sgap, y0 = Y + 22 + (HB - 22 - 62) / 2;
+            /* LENGTH and ALL ON side by side in the top left corner; the 16 steps large, filling the field below */
+            const int gap = 4, group = 14, kw = (820 - 48 - 15 * gap - 3 * group) / 16, total = 16 * kw + 15 * gap + 3 * group;
+            const int side = 70, kh = 92;
+            int x0 = px + (820 - total) / 2, y0 = Y + 60 + (HB - 60 - 8 - kh) / 2;
             for (int i = 0; i < 16; i++) {
                 auto *k = new StepKey(*this, i);
                 controls.emplace_back(k); addAndMakeVisible(k); steps.push_back(k);
-                k->setBounds(x0 + i * (kw + gap) + (i / 4) * group, y0, kw, 62);
+                k->setBounds(x0 + i * (kw + gap) + (i / 4) * group, y0, kw, kh);
             }
             auto *len = new Button(*this, Button::CYCLE, GP_ARP_LEN, false, "LENGTH");
             len->role = C_GLOW;
             controls.emplace_back(len); addAndMakeVisible(len);
-            len->setBounds(x0 - sgap - side, y0 + 14, side, 38);
+            len->setBounds(px + 22, Y + 12, side, 38);
             auto *all = new Button(*this, Button::ACTION, 0, false, "ALL ON");
             all->role = C_GLOW;
             all->onPress = [this] {
                 for (int i = 0; i < 16; i++) { auto *p = proc.param(GP_ARP_STEP1 + i); p->beginChangeGesture(); p->setValueNotifyingHost(1.0f); p->endChangeGesture(); }
             };
             controls.emplace_back(all); addAndMakeVisible(all);
-            all->setBounds(x0 + total + sgap, y0 + 14, side, 38);
+            all->setBounds(px + 22 + side + 8, Y + 12, side, 38);
         }
         { auto &m = add("PRESET", bx, Y, 360, HB);
           addAndMakeVisible(display);
