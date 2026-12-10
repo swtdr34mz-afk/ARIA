@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (ARIA) */
-/* ARIA's MPC skin, drawn with the VST3's own art (src/Art.cpp: the brushed panel, the knobs, the fader caps; the
+/* CRUISE's MPC skin, drawn with the VST3's own art (src/Art.cpp: the matte panel, the knobs, the fader caps; the
  * panel's fonts, section colours and lit buttons): each page laid out as the VST's sections side by side, then cut
  * up: its background (the panel, the sections' plates and headings, the maker's tag), and every control at every
  * value it takes (a knob's or fader's film strip; a switch's two looks; a choice of up to four as a button each,
@@ -135,11 +135,13 @@ void drawKnob(juce::Graphics &g, Rectangle<float> r, int p, const char *label, f
         float a = -0.75f * 3.14159265f + 1.5f * 3.14159265f * (float)i / (float)n;
         bool major = step || i == 0 || i == n || (bip && i == 5);
         float r0 = ring * 0.5f - (major ? 5.0f : 3.5f), r1 = ring * 0.5f;
-        g.setColour(major ? Colour(0xffd9dadc) : Colour(0xff8a8d91));
+        g.setColour(major ? Colour(0xfff0f0f0) : Colour(0xffb8babd));
         g.drawLine(cx + std::sin(a) * r0, cy - std::cos(a) * r0, cx + std::sin(a) * r1, cy - std::cos(a) * r1, major ? 1.4f : 1.0f);
     }
-    float size = d + 26.0f;
-    g.drawImage(aria_art::knob(d), Rectangle<float>(cx - size * 0.5f, cy - size * 0.5f + 2.0f, size, size), juce::RectanglePlacement::stretchToFit);
+    {   /* the VST's knob (each a little different), drawn fine for the page's 1.5x */
+        const float dn = 3.0f;
+        aria_art::drawCentred(g, aria_art::knobPx(d * 0.5f * dn, d > 40.0f, (juce::uint32)(p * 31)), cx, cy, dn);
+    }
     float v = V[p] / pmax(p), R = d * 0.5f, rc = R * 0.6f;
     float a = -0.75f * 3.14159265f + 1.5f * 3.14159265f * v, sx = std::sin(a), sy = -std::cos(a);
     g.setColour(Colour(0xb3000000));
@@ -147,7 +149,7 @@ void drawKnob(juce::Graphics &g, Rectangle<float> r, int p, const char *label, f
     g.setColour(Colour(0xfff7f7f5));
     g.drawLine(cx + sx * (rc + 1.5f), cy + sy * (rc + 1.5f), cx + sx * (R - 1.0f), cy + sy * (R - 1.0f), 2.0f);
     auto &F = aria_ui::Fonts::get();
-    g.setColour(Colour(0xffd4d5d7)); g.setFont(F.label(11.5f));
+    g.setColour(Colour(0xfff2f2f2)); g.setFont(F.label(11.5f));
     g.drawText(label, Rectangle<float>(r.getX(), top + ring + 3, r.getWidth(), 14), juce::Justification::centredTop);
     g.setColour(Colour(0xff8c8e92)); g.setFont(F.oled(10.0f));
     g.drawText(vtext(p), Rectangle<float>(r.getX(), top + ring + 17, r.getWidth(), 12), juce::Justification::centredTop);
@@ -156,23 +158,22 @@ void drawKnob(juce::Graphics &g, Rectangle<float> r, int p, const char *label, f
 void drawFader(juce::Graphics &g, Rectangle<float> r, int p, const char *label, float len)
 {
     float cx = r.getCentreX(), top = r.getY() + 6.0f;
-    Rectangle<float> slot(cx - 2.5f, top, 5.0f, len);
-    g.setColour(Colour(0x40ffffff)); g.fillRoundedRectangle(slot.translated(0, 1.0f), 2.5f);
-    g.setColour(Colour(0xff050506)); g.fillRoundedRectangle(slot, 2.5f);
-    for (int i = 0; i <= 10; i++) {
-        float y = top + 7.0f + (len - 14.0f) * (float)i / 10.0f;
-        bool major = i == 0 || i == 5 || i == 10;
-        g.setColour(major ? Colour(0xffc9cacc) : Colour(0xff76797d));
-        g.drawLine(cx - (major ? 14.0f : 12.0f), y, cx - 8.0f, y, 1.0f);
-        g.drawLine(cx + 8.0f, y, cx + (major ? 14.0f : 12.0f), y, 1.0f);
+    /* as on the VST: white lines across, a wide black slot, the white cap with its dished hole */
+    Rectangle<float> slot(cx - 3.2f, top, 6.4f, len);
+    for (int i = 0; i <= 4; i++) {
+        float y = top + 7.0f + (len - 14.0f) * (float)i / 4.0f;
+        g.setColour(Colour(0xffc9c9c9));
+        g.drawLine(cx - 18.0f, y, cx + 18.0f, y, 1.1f);
     }
+    juce::ColourGradient sg(Colour(0xff000000), slot.getX(), 0, Colour(0xff141517), slot.getRight(), 0, false);
+    g.setGradientFill(sg); g.fillRoundedRectangle(slot, 2.5f);
     float y = top + 7.0f + (len - 14.0f) * (1.0f - V[p]) - 7.0f;
-    g.drawImage(aria_art::faderCap(), Rectangle<float>(cx - 16.0f, y - 4.0f, 32.0f, 26.0f), juce::RectanglePlacement::stretchToFit);
+    aria_art::drawCentred(g, aria_art::faderCapPx(3.0f, (juce::uint32)(p * 17)), cx, y + 10.2f, 3.0f);
     auto &F = aria_ui::Fonts::get();
-    g.setColour(Colour(0xffd4d5d7)); g.setFont(F.label(11.5f));
-    g.drawText(label, Rectangle<float>(r.getX(), top + len + 6, r.getWidth(), 14), juce::Justification::centredTop);
+    g.setColour(Colour(0xfff2f2f2)); g.setFont(F.label(11.5f));
+    g.drawText(label, Rectangle<float>(r.getX(), top + len + 14, r.getWidth(), 14), juce::Justification::centredTop);
     g.setColour(Colour(0xff8c8e92)); g.setFont(F.oled(10.0f));
-    g.drawText(vtext(p), Rectangle<float>(r.getX(), top + len + 20, r.getWidth(), 12), juce::Justification::centredTop);
+    g.drawText(vtext(p), Rectangle<float>(r.getX(), top + len + 28, r.getWidth(), 12), juce::Justification::centredTop);
 }
 
 void drawButton(juce::Graphics &g, Rectangle<float> cell, Colour ac, bool on, const juce::String &label, bool white)
@@ -180,18 +181,20 @@ void drawButton(juce::Graphics &g, Rectangle<float> cell, Colour ac, bool on, co
     Rectangle<float> b(cell.getCentreX() - 17.0f, cell.getY() + 6.0f, 34.0f, 16.0f);
     float rad = 3.5f;
     g.setColour(Colour(0xff050506)); g.fillRoundedRectangle(b.expanded(1.6f), rad + 1.4f);
-    if (on) {
+    aria_art::drawCentred(g, aria_art::buttonPx(b.getWidth() * 3.0f, b.getHeight() * 3.0f, rad * 3.0f, Colour(0xff35e6ff), on,
+                                                (juce::uint32)(cell.getX() * 7 + cell.getY() * 13) % 9u), b.getCentreX(), b.getCentreY(), 3.0f);
+    if (false) {
         for (int i = 4; i >= 1; i--) { g.setColour(ac.withAlpha(0.10f + 0.05f * (float)(4 - i))); g.fillRoundedRectangle(b.expanded((float)i * 0.9f + 0.6f), rad + (float)i); }
         juce::ColourGradient body(Colour(0xffffffff).interpolatedWith(ac, 0.35f), b.getCentreX(), b.getCentreY(), ac.darker(0.15f), b.getRight(), b.getBottom(), true);
         g.setGradientFill(body); g.fillRoundedRectangle(b, rad);
         g.setColour(Colour(0x80ffffff)); g.drawLine(b.getX() + 2, b.getY() + 1.0f, b.getRight() - 2, b.getY() + 1.0f, 0.8f);
-    } else {
+    } else if (false) {
         juce::ColourGradient body(Colour(0xff3a3b3f).interpolatedWith(ac, 0.22f), 0, b.getY(), Colour(0xff1c1d20).interpolatedWith(ac, 0.16f), 0, b.getBottom(), false);
         g.setGradientFill(body); g.fillRoundedRectangle(b, rad);
         g.setColour(Colour(0x40ffffff)); g.drawLine(b.getX() + 2, b.getY() + 0.8f, b.getRight() - 2, b.getY() + 0.8f, 0.7f);
     }
-    g.setColour(Colour(0xff020202)); g.drawRoundedRectangle(b, rad, 0.8f);
-    g.setColour(on || white ? Colour(0xffe9e9ea) : Colour(0xffa4a6aa));
+    juce::ignoreUnused(ac, white);
+    g.setColour(Colour(0xfff2f2f2));
     g.setFont(aria_ui::Fonts::get().label(10.5f));
     g.drawFittedText(label, (int)cell.getX(), (int)b.getBottom() + 4, (int)cell.getWidth(), 13, juce::Justification::centredTop, 1, 0.7f);
 }
@@ -201,7 +204,7 @@ void drawStep(juce::Graphics &g, Rectangle<float> r, int i, Colour ac)
 {
     bool on = V[GP_ARP_STEP1 + i] > 0.5f;
     if (i == PLAYING) {
-        const Colour o(0xffff7a1a);
+        const Colour o(0xff35e6ff);
         Rectangle<float> k(r.getX() + 2.5f, r.getY() + 14, r.getWidth() - 5.0f, r.getHeight() - 16.0f);
         for (int j = 5; j >= 1; j--) { g.setColour(o.withAlpha(0.12f + 0.07f * (float)(5 - j))); g.fillRoundedRectangle(k.expanded((float)j * 0.7f + 0.5f), 3.5f + (float)j * 0.6f); }
     }
@@ -212,7 +215,8 @@ void drawStep(juce::Graphics &g, Rectangle<float> r, int i, Colour ac)
     g.setColour(Colour(0xff3a3a3a)); g.setFont(aria_ui::Fonts::get().label(10.0f));
     g.drawText(juce::String(i + 1), k.withTrimmedTop(k.getHeight() - 22.0f), juce::Justification::centred);
     Rectangle<float> led(k.getCentreX() - 7, r.getY() + 3, 14, 5);
-    g.setColour(i == PLAYING ? Colour(0xffff7a1a) : on ? ac : ac.withMultipliedBrightness(0.25f)); g.fillRoundedRectangle(led, 2.0f);
+    juce::ignoreUnused(ac);
+    g.setColour(i == PLAYING ? Colour(0xffd8fbff) : on ? Colour(0xff35e6ff) : Colour(0xff1c2a2d)); g.fillRoundedRectangle(led, 2.0f);
 }
 
 /* ------------------------------------------------------------------------------------ the layout --- */
@@ -479,18 +483,14 @@ void drawBackground(juce::Graphics &g, const Layout &L, const juce::Image &tag)
     auto &F = aria_ui::Fonts::get();
     for (auto &pl : L.plates) {
         auto r = pl.r;
-        g.setColour(Colour(0x2a000000)); g.fillRoundedRectangle(r, 4.0f);
-        g.setColour(Colour(0x40000000)); g.drawRoundedRectangle(r, 4.0f, 1.0f);
-        g.setColour(Colour(0x12ffffff)); g.drawLine(r.getX() + 4, r.getBottom() + 0.5f, r.getRight() - 4, r.getBottom() + 0.5f, 1.0f);
+        /* the section's printed frame, as on the VST (and the original): a thin white line, round corners */
+        g.setColour(Colour(0xffe6e6e6).withAlpha(0.82f)); g.drawRoundedRectangle(r.withTop(3.0f).reduced(1.0f, 0.0f), 5.0f, 1.1f);
         auto hf = F.heading(11.5f);
-        float tw = juce::GlyphArrangement::getStringWidth(hf, pl.title), cx = r.getCentreX() , hy = 11.0f;
-        g.setColour(pl.col.withAlpha(0.55f));
-        g.drawLine(r.getX() + 8, hy, cx - tw * 0.5f - 8, hy, 1.2f);
-        g.drawLine(cx + tw * 0.5f + 8, hy, r.getRight() - 8, hy, 1.2f);
-        g.setColour(Colour(0xffeceded)); g.setFont(hf);
+        float tw = juce::GlyphArrangement::getStringWidth(hf, pl.title), cx = r.getCentreX() , hy = 13.0f;
+        g.setColour(Colour(0xfff4f4f4)); g.setFont(hf);
         g.drawText(pl.title, Rectangle<float>(cx - tw * 0.5f - 4, hy - 8, tw + 8, 16), juce::Justification::centred);
     }
-    /* the bottom strip: ARIA left, the maker's tag right */
+    /* the bottom strip: CRUISE left, the maker's tag right */
     g.setColour(Colour(0xff7c7e82)); g.setFont(F.heading(10.0f));
     g.drawText("CRUISE", Rectangle<float>(14, H - 18, 120, 14), juce::Justification::centredLeft);
     if (tag.isValid()) {
@@ -704,13 +704,13 @@ void drawKeys(juce::Graphics &g, const Page &pg, float y)
     for (int k = 0; k < 6; k++) {
         Rectangle<float> r(kw * (float)k + 6, y + 10, kw - 12, 52);
         bool on = k == pg.key;
-        g.setColour(on ? Colour(0xffff5b2e) : Colour(0xff26272b)); g.fillRoundedRectangle(r, 6.0f);
+        g.setColour(on ? Colour(0xff35e6ff) : Colour(0xff26272b)); g.fillRoundedRectangle(r, 6.0f);
         juce::String t = on && pg.sub ? SUBS[k] : KEYS[k];
-        g.setColour(on ? Colour(0xff1a0a05) : Colour(0xffc9cacc)); g.setFont(F.heading(19.0f));
+        g.setColour(on ? Colour(0xff021a1e) : Colour(0xffc9cacc)); g.setFont(F.heading(19.0f));
         g.drawText(t, r.withTrimmedBottom(14), juce::Justification::centred);
         if (juce::String(SUBS[k]).isNotEmpty()) {
             juce::String alt = juce::String::fromUTF8("2\xc3\x97: ") + (on && pg.sub ? KEYS[k] : SUBS[k]);
-            g.setColour(on ? Colour(0xff4a1a0a) : Colour(0xff8c8e92)); g.setFont(F.label(13.0f));
+            g.setColour(on ? Colour(0xff073a42) : Colour(0xff8c8e92)); g.setFont(F.label(13.0f));
             g.drawText(alt, r.withTrimmedTop(30), juce::Justification::centred);
         }
     }
