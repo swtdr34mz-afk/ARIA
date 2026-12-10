@@ -252,37 +252,54 @@ Image knobPx(float r, bool big, juce::uint32 seed)
 /* a fader cap: black plastic, a white line across it, a little worn at the front edge; its shadow below */
 Image faderCapPx(float u, juce::uint32 seed)
 {
-    /* the original's cap: a white plastic cylinder, a little tapered, leaning toward you - its round top face dished,
-     * a dark ring in it; lit from the upper left, its shadow down and right; each a shade differently aged */
+    /* the original's cap, seen from above and a little from the front: a white plastic cylinder - its round top face
+     * with a dark dished hole in the middle, below it the cylinder's side running down to the panel; lit from the
+     * upper left, its soft shadow down and right; each cap a shade differently aged, a little grime in the hole */
     Rng2 R(seed);
-    const float hw = 8.5f * u, hh = 12.0f * u;
-    const float age = (R.next() - 0.5f) * 10.0f, dirt = 0.4f + 0.6f * R.next();
+    const float rf = 8.2f * u;                       /* the top face's radius */
+    const float fy = -3.2f * u, side = 6.0f * u;     /* the face's centre; how far the side shows below it */
+    const float age = (R.next() - 0.5f) * 10.0f, grime = 0.3f + 0.7f * R.next(), tilt = (R.next() - 0.5f) * 0.6f * u;
     const int W = (int)std::ceil(30.0f * u), H = (int)std::ceil(36.0f * u);
     return pixels(W, H, [&](float dx, float dy, float &cr, float &cg, float &cb, float &a) {
-        auto body = [&](float x, float y) {          /* the cap's outline: a rounded column, narrower toward the top */
-            float t = clampf((y + hh) / (2.0f * hh), 0.0f, 1.0f);
-            float w = hw * (0.86f + 0.14f * t);
-            float qx = std::abs(x) - (w - 3.0f * u), qy = std::abs(y) - (hh - 3.0f * u);
-            return std::hypot(juce::jmax(qx, 0.0f), juce::jmax(qy, 0.0f)) + juce::jmin(juce::jmax(qx, qy), 0.0f) - 3.0f * u;
+        dx -= tilt;
+        /* the outline: the face's circle and the side below it (a column with a round bottom) */
+        auto inside = [&](float x, float y) {
+            float df = std::hypot(x, y - fy) - rf;
+            float colX = std::abs(x) - rf, colY = std::abs(y - (fy + side * 0.5f)) - side * 0.5f;
+            float dc = juce::jmax(colX, colY);
+            float db = std::hypot(x, (y - (fy + side)) * 1.35f) - rf;
+            return juce::jmin(df, juce::jmin(dc, db));
         };
-        float s = body(dx, dy), ss = body(dx - 1.6f * u, dy - 3.2f * u);
-        float sh = std::pow(clamp01(1.0f - ss / (4.5f * u)), 2.0f) * 0.8f;
-        /* the side: a cylinder lit from the left */
-        float nx = clampf(dx / hw, -1.0f, 1.0f);
-        float v = 222.0f + age - 46.0f * nx * nx - 18.0f * clamp01(nx) + 10.0f * std::exp(-std::pow((nx + 0.45f) / 0.18f, 2.0f));
-        /* the top face: an ellipse in the upper part, dished, with a dark ring and a darker centre */
-        float fy = (dy + hh * 0.42f) / (hh * 0.5f), fx = dx / (hw * 0.82f);
-        float fr = std::sqrt(fx * fx + fy * fy);
-        if (fr < 1.0f) {
-            v = 214.0f + age - 20.0f * fr;
-            float ring = std::exp(-std::pow((fr - 0.55f) / 0.09f, 2.0f));
-            v = v * (1.0f - 0.55f * ring) + 60.0f * ring;
-            if (fr < 0.42f) v = 70.0f + 30.0f * fr + 6.0f * std::sin(fr * 40.0f);
-            v -= 14.0f * dirt * clamp01((fr - 0.8f) / 0.2f);     /* (grime round the rim) */
+        float s = inside(dx, dy), ss = inside(dx - 1.8f * u, dy - 3.6f * u);
+        float sh = std::pow(clamp01(1.0f - ss / (5.0f * u)), 2.0f) * 0.85f;
+        float v;
+        float r = std::hypot(dx, dy - fy) / rf;      /* 0 at the face's centre, 1 at its rim */
+        if (r <= 1.0f) {
+            /* the top face: white, lit from the upper left; a fine bright lip at the rim */
+            float lx = -(dx / rf) * 0.6f - ((dy - fy) / rf) * 0.8f;
+            v = 226.0f + age + 14.0f * lx;
+            v += 18.0f * std::exp(-std::pow((r - 0.93f) / 0.05f, 2.0f)) * clamp01(lx + 0.5f);
+            v -= 30.0f * std::exp(-std::pow((r - 1.0f) / 0.05f, 2.0f));          /* (the rim's edge, turning away) */
+            /* the dished hole: dark, its upper wall in shade, its lower wall catching light, grime in it */
+            const float rh = 0.56f;
+            if (r < rh) {
+                float t = r / rh, wy = (dy - fy) / (rf * rh);
+                v = 34.0f + 26.0f * t * t + 30.0f * clamp01(wy) * t * t - 10.0f * grime * (1.0f - t);
+                v += 4.0f * std::sin(t * 22.0f) * t;  /* (the moulding's fine rings) */
+            } else if (r < rh + 0.08f) {
+                v = v * 0.75f;                        /* (the hole's edge) */
+            }
+        } else {
+            /* the side: a cylinder lit from the left, darker toward the panel */
+            float nx = clampf(dx / rf, -1.0f, 1.0f);
+            float down = clamp01((dy - fy) / (side + rf * 0.6f));
+            v = 214.0f + age - 60.0f * nx * nx - 26.0f * clamp01(nx) + 16.0f * std::exp(-std::pow((nx + 0.4f) / 0.22f, 2.0f));
+            v *= 1.0f - 0.22f * down;
+            v -= 26.0f * std::exp(-std::pow((dy - (fy + std::sqrt(juce::jmax(0.0f, rf * rf - dx * dx)))) / (0.7f * u), 2.0f));   /* (where face meets side) */
         }
-        float edge = clamp01(-s / (1.1f * u));
-        v = v * (0.7f + 0.3f * edge);
-        cr = v; cg = v * 0.995f; cb = v * 0.985f;
+        float edge = clamp01(-s / (0.9f * u));
+        v = v * (0.72f + 0.28f * edge);
+        cr = v; cg = v * 0.996f; cb = v * 0.986f;
         float cov = clamp01(0.5f - s);
         cr *= cov; cg *= cov; cb *= cov;
         a = juce::jmax(sh * (1.0f - cov), cov);

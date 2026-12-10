@@ -162,7 +162,7 @@ void Fader::paint(juce::Graphics &g)
     float dn = aria_art::density(g);
     auto seed = (juce::uint32)index() * 17u;
     aria_art::drawCentred(g, aria_art::cached("f" + juce::String(dn, 2) + "_" + juce::String((int)seed),
-                                              [&] { return aria_art::faderCapPx(dn, seed); }), cx, y + 7.0f, dn);
+                                              [&] { return aria_art::faderCapPx(dn, seed); }), cx, y + 10.2f, dn);   /* (the face's centre on the value) */
 }
 
 void Fader::mouseDown(const juce::MouseEvent &e) { if (hostMenu(e)) return; startV = value(); begin(); }
@@ -822,15 +822,15 @@ void Panel::paintFader(juce::Graphics &g, Fader &f)
 {
     auto b = f.getBounds().toFloat();
     float cx = b.getCentreX(), top = b.getY() + 4.0f, len = 110.0f;
-    juce::Rectangle<float> slot(cx - 2.5f, top, 5.0f, len);
+    juce::Rectangle<float> slot(cx - 3.2f, top, 6.4f, len);   /* (a wide black slot, as on the original) */
     g.setColour(Colour(0x40ffffff)); g.fillRoundedRectangle(slot.translated(0, 1.0f), 2.5f);
     juce::ColourGradient sg(Colour(0xff000000), slot.getX(), 0, Colour(0xff141517), slot.getRight(), 0, false);
     g.setGradientFill(sg); g.fillRoundedRectangle(slot, 2.5f);
     /* the scale as on the original: white lines across, behind the slot (five, the middle one a little longer) */
-    for (int i = 0; i <= 4; i++) {
+    for (int i = 0; i <= 4; i++) {                   /* (each fader's lines meet its neighbour's: one ladder across) */
         float y = top + 7.0f + (len - 14.0f) * (float)i / 4.0f;
-        g.setColour(Colour(0xffe8e8e8).withAlpha(i == 2 ? 0.9f : 0.75f));
-        g.drawLine(cx - (i == 2 ? 17.0f : 15.0f), y, cx + (i == 2 ? 17.0f : 15.0f), y, 1.0f);
+        g.setColour(Colour(0xffc9c9c9));         /* (solid: where two meet, no brighter spot) */
+        g.drawLine(cx - 18.0f, y, cx + 18.0f, y, 1.1f);
     }
     g.setGradientFill(sg); g.fillRoundedRectangle(slot, 2.5f);
     g.setColour(Colour(0xfff2f2f2));
