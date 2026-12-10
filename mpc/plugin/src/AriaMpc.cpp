@@ -64,13 +64,14 @@ public:
             addParam(mpc::choiceParam("arpstep", "Arp Step", st, 0));
         }
 
-        /* the factory sounds as the MPC's programs (QUALITY, TEMPO and VOLUME as they start) */
-        for (int k = 0; k < ARIA_NPRESETS; k++) {
+        /* the factory sounds as the MPC's programs (QUALITY, TEMPO and VOLUME as they start): the INIT PATCH and the
+           three SIGNATURE sounds, then the old bank (the MPC keeps no preset folder) */
+        for (int k = 0; k < ARIA_NPRESETS + ARIA_NLEGACY; k++) {
             float v[ARIA_NPARAM];
-            aria_preset_values(k, v);
+            if (k < ARIA_NPRESETS) aria_preset_values(k, v); else aria_legacy_values(k - ARIA_NPRESETS, v);
             std::vector<float> pv((size_t)kNumParams, 0.0f);
             for (int p = 0; p < ARIA_NPARAM; p++) pv[(size_t)mpcIndex(p)] = keptOnProgram(p) ? defaultOf(p) : v[p];
-            addProgram(ARIA_PRESETS[k].name, pv);
+            addProgram(k < ARIA_NPRESETS ? ARIA_PRESETS[k].name : ARIA_LEGACY[k - ARIA_NPRESETS].name, pv);
         }
         engine = aria_new(44100.0f);    /* (the MPC's rate; made here, on the UI thread, never in process) */
         aria_factory_keymaps(engine);

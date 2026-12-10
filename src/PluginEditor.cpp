@@ -1116,6 +1116,21 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
         if (auto *k = dynamic_cast<aria_ui::Control *>(&c)) { f.param = proc.param(k->index()); f.label = k->label; }
         return f;
     });
+    if (welcome::pending("CRUISE")) {
+        welcome::Card::Info wi;
+        wi.plugin = "CRUISE";
+        wi.title = "CRUISE";
+        wi.glow = C_GLOW;
+        for (int i = 1; i < ARIA_NPRESETS && i <= 3; i++)
+            { juce::String n(ARIA_PRESETS[i].name); wi.signature.add(n.startsWith("SIG ") ? n.substring(4) : n); }
+        welcomeCard = std::make_unique<welcome::Card>(wi);
+        welcomeCard->onClose = [sp = juce::Component::SafePointer<AriaEditor>(this)] {
+            if (sp != nullptr)
+                sp->welcomeCard.reset();
+        };
+        addAndMakeVisible(*welcomeCard);
+        welcomeCard->setBounds(getLocalBounds());
+    }
 }
 
 AriaEditor::~AriaEditor() { anim.stopTimer(); }
@@ -1166,6 +1181,8 @@ void AriaEditor::placeHelp() { help.place(1598.0f / (float)Panel::W, 872.0f / (f
 
 void AriaEditor::resized()
 {
+    if (welcomeCard != nullptr)
+        welcomeCard->setBounds(getLocalBounds());
     placeHelp();
     float s = (float)getWidth() / (float)Panel::W;
     panel.setTransform(panelTransform(zoomed));

@@ -64,6 +64,7 @@ static float play(aria_t *a, const ev_t *ev, int nev, float secs, const char *pa
 
 int main(void)
 {
+    CHECK(ARIA_NPRESETS == 4 && strcmp(ARIA_PRESETS[0].name, "INIT PATCH") == 0, "factory: INIT + 3 SIGNATURE");
     _mm_setcsr(_mm_getcsr() | 0x8040);       /* flush denormals (the plugin does the same) */
     aria_t *a = aria_new(SR);
     int bad = 0;
@@ -423,12 +424,12 @@ int main(void)
        with the same keys on the new patch alone, so a patch that rings on by design does not count */
     {
         static float hl[1024], hr[1024], hv[ARIA_NPARAM];
-        for (int k = 0; k < ARIA_NPRESETS; k++) {
-            int k2 = (k + 1) % ARIA_NPRESETS;
+        for (int k = 0; k < ARIA_NLEGACY; k++) {
+            int k2 = (k + 1) % ARIA_NLEGACY;
             double res[2];
             for (int pass = 0; pass < 2; pass++) {
                 aria_t *w = aria_new(SR);
-                aria_preset_values(pass ? k2 : k, hv);
+                aria_legacy_values(pass ? k2 : k, hv);
                 for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, hv[i]);
                 double s2 = 0;
                 int total = SR / 10 + (pass ? 0 : SR / 10) + SR / 20 + SR * 12 + SR / 10;
@@ -436,7 +437,7 @@ int main(void)
                     if (step == 0) { int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 1) { aria_note_on(w, 60, 60, 0.8f); aria_note_on(w, 64, 64, 0.8f); int M = SR / 10; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; } continue; }
                     if (step == 2) {
-                        if (!pass) { aria_preset_values(k2, hv); for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, hv[i]); }
+                        if (!pass) { aria_legacy_values(k2, hv); for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, hv[i]); }
                         int M = SR / 20; while (M > 0) { int m = M > 1024 ? 1024 : M; aria_render(w, hl, hr, m); M -= m; t += m; }
                         aria_note_off(w, 60); aria_note_off(w, 64);
                         continue;
@@ -468,7 +469,7 @@ int main(void)
         static float fl[64], fr[64], pv[ARIA_NPARAM];
         for (int it = 0; it < 120; it++) {
             aria_t *w = aria_new(48000.0f);
-            aria_preset_values(it % ARIA_NPRESETS, pv);
+            aria_legacy_values(it % ARIA_NLEGACY, pv);
             for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, it >= 30 ? RNDV(i) : pv[i]);
             NOTE(48); NOTE(55); NOTE(60); NOTE(64);
             for (int b = 0; b < 48000 / 64; b++) {
@@ -498,7 +499,7 @@ int main(void)
         const char *worstWhat = "";
         for (unsigned e = 0; e < sizeof evs / sizeof evs[0]; e++) {
             aria_t *w = aria_new(48000.0f);
-            aria_preset_values(0, pv);
+            aria_legacy_values(0, pv);
             pv[evs[e].p] = evs[e].from;
             for (int i = 0; i < ARIA_NPARAM; i++) aria_param(w, i, pv[i]);
             NOTE(48); NOTE(55); NOTE(60);
