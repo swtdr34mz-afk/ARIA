@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (ARIA) */
 #include "PluginEditor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "PatchFolderIO.h"
 #include "WindowSize.h"
@@ -361,7 +362,10 @@ void Display::mouseDown(const juce::MouseEvent &)
     if (P.programCount() > ARIA_NPRESETS) {
         juce::PopupMenu sub;
         bool has = false;
-        for (int i = ARIA_NPRESETS; i < P.programCount(); i++) { sub.addItem(i + 1, P.getProgramName(i), true, i == cur); has = has || i == cur; }
+        has = cur >= ARIA_NPRESETS;
+        swtd::presets::addGrouped(sub, P.userCategories, cur - ARIA_NPRESETS, [&](juce::PopupMenu &t, int u) {
+            t.addItem(ARIA_NPRESETS + u + 1, P.getProgramName(ARIA_NPRESETS + u), true, ARIA_NPRESETS + u == cur);
+        });
         menu.addSubMenu("USER", sub, true, nullptr, has);
     }
     menu.addSeparator();

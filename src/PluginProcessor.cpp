@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (ARIA) */
 #include "PluginProcessor.h"
+#include "SwtdPresets.h"
 #include "PanelDialog.h"
 #include "SwtdWelcome.h"
 #include "WindowSize.h"
@@ -267,11 +268,9 @@ void AriaProcessor::keepLegacyBank()
 void AriaProcessor::loadUserPresets()
 {
     userPresets.clear();
-    auto files = presetFolder().findChildFiles(juce::File::findFiles, false, "*.aria");
-    files.sort();
-    auto old = presetFolder().getChildFile("Legacy").findChildFiles(juce::File::findFiles, false, "*.aria");
-    old.sort();
-    files.addArray(old);   /* (the old bank after the player's own) */
+    userCategories.clear();
+    /* every subfolder is a category (Bass, Pads ...); loose files first, the old bank (Legacy) last */
+    auto files = swtd::presets::files(presetFolder(), "*.aria");
     float def[ARIA_NPARAM];
     aria_preset_values(0, def);
     for (auto &f : files)
@@ -283,6 +282,7 @@ void AriaProcessor::loadUserPresets()
             for (int i = 0; i < ARIA_NPARAM; i++)     /* (a parameter the file lacks: INIT's) */
                 u.v[(size_t)i] = juce::jlimit(0.0f, aria_param_max(i), (float)xml->getDoubleAttribute("p" + juce::String(i), def[i]));
             userPresets.push_back(std::move(u));
+            userCategories.push_back(swtd::presets::categoryOf(f, presetFolder()));
         }
 }
 
