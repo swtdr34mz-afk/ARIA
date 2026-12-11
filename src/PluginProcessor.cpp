@@ -7,6 +7,7 @@
 #include "WindowSize.h"
 #include "PluginEditor.h"
 #include <cmath>
+#include "SwtdFolder.h"
 
 /* ------------------------------------------------------------------------------- parameters --- */
 static juce::String paramName(int i)
@@ -237,7 +238,7 @@ const juce::String AriaProcessor::getProgramName(int index)
 
 juce::File AriaProcessor::presetFolder()
 {
-    return pdlg::docsOrAppData().getChildFile("ARIA").getChildFile("Presets");
+    return swtd::folder::of("ARIA").getChildFile("Presets");
 }
 
 /* the factory is now the INIT PATCH and three SIGNATURE sounds; a player who had CRUISE (ARIA) before keeps the old
@@ -245,7 +246,7 @@ juce::File AriaProcessor::presetFolder()
  * never touched. */
 void AriaProcessor::keepLegacyBank()
 {
-    bool usedBefore = winsize::file("ARIA").existsAsFile() || pdlg::docsOrAppData().getChildFile("ARIA").isDirectory();
+    bool usedBefore = winsize::file("ARIA").existsAsFile() || swtd::folder::of("ARIA").isDirectory();
     if (!welcome::firstRun("CRUISE", usedBefore))
         return;
     auto folder = presetFolder().getChildFile("Legacy");
