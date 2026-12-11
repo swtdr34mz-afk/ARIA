@@ -1109,6 +1109,7 @@ AriaEditor::AriaEditor(AriaProcessor &p) : AudioProcessorEditor(&p), proc(p), pa
     s = juce::jlimit(0.5f, 1.5f, s);
     sized = true;
     setSize((int)std::lround(Panel::W * s), (int)std::lround(Panel::H * s));
+    help.withManual(kManual, juce::String::fromUTF8("CRUISE"));
     addAndMakeVisible(help);
     help.withZoom();
     help.onChange = [this] { if (!swtd::HelpSettings::zoom() && zoomed >= 0) zoomTo(-1); panel.repaint(); };

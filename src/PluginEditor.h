@@ -4,6 +4,7 @@
  * The panel is drawn at 1680 x 720 and scaled to the window. Timbre controls show the timbre chosen with A / B. */
 #pragma once
 #include "TipsText.h"
+#include "ManualText.h"
 #include "PluginProcessor.h"
 #include "SwtdWelcome.h"
 
