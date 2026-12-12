@@ -81,6 +81,7 @@ public:
     std::atomic<int> learning{0};             /* the chord memory's state, for the editor */
     std::atomic<int> editTimbre{0};
     std::atomic<bool> mpeOn{false};           /* MPE: each note its own bend, pressure and slide (saved with the project) */           /* the panel shows timbre A (0) or B (1) */
+    int mpeHeld[17] = {}, mpeRpn[17][2] = {};   /* (MPE detection) */
     std::atomic<float> uiScale{0.8f};
     std::atomic<int> activeVoices{0};
     std::atomic<int> arpStep{-1};
